@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 650 Storage Tank Design Calculations - Corrected</title>
+    <style>
+        fieldset { margin-bottom: 15px; border: 2px solid #333; }
+        legend { font-weight: bold; background: white; padding: 0 10px; }
+        label { display: inline-block; width: 250px; margin: 5px 0; }
+        input, select { width: 100px; padding: 2px; }
+        small { display: block; color: #666; font-size: 0.9em; margin-left: 400px; margin-top: -15px; margin-bottom: 10px; }
+        button { margin: 10px 5px; padding: 10px 20px; }
+        .results { margin-top: 20px; padding: 15px; border: 2px solid #333; background: #f9f9f9; }
+        .results h3 { margin-top: 0; color: #333; border-bottom: 1px solid #333; }
+        .calc-section { margin-bottom: 20px; }
+        .calc-table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+        .calc-table th, .calc-table td { border: 1px solid #333; padding: 5px; text-align: center; }
+        .calc-table th { background: #e0e0e0; }
+        .error { color: red; font-weight: bold; }
+        .ok { color: green; font-weight: bold; }
+        .formula-note { background: #f0f8ff; border: 1px solid #4a90e2; padding: 10px; margin: 10px 0; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>STORAGE TANK DESIGN CALCULATIONS</h1>
+    <h2>API 650 11th Edition - VERSION 1.0</h2>
+
+    <form id="tankDesignForm">
+        <fieldset>
+            <legend><strong>1.0 DESIGN CODE & SPECIFICATION</strong></legend>
+            <p><strong>Design Code:</strong> API 650</p>
+            <p><strong>Service:</strong> Storage Tank</p>
+        </fieldset>
+
+        <fieldset>
+            <legend><strong>1.1 GEOMETRIC DATA</strong></legend>
+            
+            <label for="diameter">Outside diameter, Do (meters):</label>
+            <input type="number" id="diameter" name="diameter" step="0.1" min="0.1" required>
+            <small>Enter tank internal diameter in meters. Range: 3-80m typical</small>
+            
+            <label for="height">Tank height, H (meters):</label>
+            <input type="number" id="height" name="height" step="0.1" min="0.1" required>
+            <small>Total height of tank shell in meters. Range: 3-25m typical</small>
+            
+            <label for="capacity">Nominal capacity, M (cubic meters):</label>
+            <input type="number" id="capacity" name="capacity" step="1" min="1" required>
+            <small>Tank capacity in m³. Will be calculated from diameter and height if left empty</small>
+            
+            <label for="specific_gravity">Specific gravity of operating liquid, S.G.:</label>
+            <input type="number" id="specific_gravity" name="specific_gravity" step="0.01" min="0.01" max="2.0" value="0.85" required>
+            <small>Relative density of stored liquid. Water = 1.0, typical petroleum products = 0.7-0.9</small>
+        </fieldset>
+
+        <fieldset>
+            <legend><strong>1.2 PRESSURE & TEMPERATURE</strong></legend>
+            
+            <label for="design_pressure">Design pressure - Upper, PU (kPa gauge):</label>
+            <input type="number" id="design_pressure" name="design_pressure" step="0.1" min="0" value="2.5" required>
+            <small>Internal pressure above atmospheric. Typical: 2.5 kPa for atmospheric tanks</small>
+            
+            <label for="operating_temp">Operating temperature (°C):</label>
+            <input type="number" id="operating_temp" name="operating_temp" step="1" value="40" required>
+            <small>Normal operating temperature of stored liquid</small>
+            
+            <label for="design_temp_max">Design temperature - Upper, TU (°C):</label>
+            <input type="number" id="design_temp_max" name="design_temp_max" step="1" value="50" required>
+            <small>Maximum design temperature for materials selection</small>
+            
+            <label for="design_temp_min">Design temperature - Lower, TL (°C):</label>
+            <input type="number" id="design_temp_min" name="design_temp_min" step="1" value="-10" required>
+            <small>Minimum design temperature for materials selection</small>
+        </fieldset>
+
+        <fieldset>
+            <legend><strong>1.3 MATERIAL & MECHANICAL PROPERTIES</strong></legend>
+            
+            <label for="material_grade">Material Grade:</label>
+            <select id="material_grade" name="material_grade" required>
+                <option value="A516 Gr 70" selected>A516 Gr 70</option>
+                <option value="A36">A36</option>
+                <option value="A283 Gr C">A283 Gr C</option>
+                <option value="A285 Gr C">A285 Gr C</option>
+                <option value="A516 Gr 55">A516 Gr 55</option>
+                <option value="A516 Gr 60">A516 Gr 60</option>
+                <option value="A516 Gr 65">A516 Gr 65</option>
+                <option value="A537 Cl 1">A537 Cl 1</option>
+            </select>
+            <small>Steel grade per ASTM standards</small>
+            
+            <label for="tensile_stress">Tensile Stress, St (MPa):</label>
+            <input type="number" id="tensile_stress" name="tensile_stress" step="1" value="485" required>
+            <small>Ultimate tensile strength</small>
+            
+            <label for="yield_stress">Yield Stress, Sy (MPa):</label>
+            <input type="number" id="yield_stress" name="yield_stress" step="1" value="262" required>
+            <small>Minimum yield strength</small>
+            
+            <label for="joint_efficiency">Joint Efficiency, E:</label>
+            <select id="joint_efficiency" name="joint_efficiency" required>
+                <option value="1.0">1.0 - Full RT</option>
+                <option value="0.85" selected>0.85 - Spot RT</option>
+                <option value="0.70">0.70 - No RT</option>
+            </select>
+            <small>Weld joint efficiency per API 650</small>
+        </fieldset>
+
+        <fieldset>
+            <legend><strong>1.4 WIND DESIGN</strong></legend>
+            
+            <div class="form-row">
+                <label for="wind_speed">Wind design speed, V (m/s):</label>
+                <input type="number" id="wind_speed" name="wind_speed" step="1" value="44" required>
+                <small>Basic wind speed for design</small>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend><strong>1.5 SEISMIC DESIGN</strong></legend>
+            
+            <label for="seismic_zone">Seismic zone:</label>
+            <select id="seismic_zone" name="seismic_zone">
+                <option value="Zona 1">Zona 1 - Baja</option>
+                <option value="Zona 2">Zona 2 - Media</option>
+                <option value="Zona 3">Zona 3 - Alta</option>
+                <option value="Zona 4" selected>Zona 4 - Muy Alta</option>
+            </select>
+            <small>Seismic zone according to local code</small>
+            
+            <label for="ss_acceleration">Ss - Short period acceleration (g):</label>
+            <input type="number" id="ss_acceleration" name="ss_acceleration" step="0.01" value="1.5">
+            <small>Design spectral acceleration for short periods</small>
+            
+            <label for="s1_acceleration">S1 - 1-second acceleration (g):</label>
+            <input type="number" id="s1_acceleration" name="s1_acceleration" step="0.01" value="0.6">
+            <small>Design spectral acceleration for 1-second period</small>
+        </fieldset>
+
+        <div style="margin-top: 20px;">
+            <button type="button" onclick="calculateTank()">Calculate Tank Design</button>
+            <button type="button" onclick="clearForm()">Clear Form</button>
+            <button type="button" onclick="loadExample()">Load Example Data</button>
+        </div>
+    </form>
+
+    <div id="results" class="results" style="display: none;">
+        <h2>CALCULATION RESULTS</h2>
+        <div id="resultsContent"></div>
+    </div>
+
+    <script>
+        class API650Calculator {
+            constructor(params) {
+                this.params = params;
+                this.PLATE_WIDTH_STD = 2440; // mm (standard plate height)
+                this.STEEL_DENSITY = 7850; // kg/m³
+                this.GRAVITY = 9.81; // m/s²
+            }
+
+            getAllowableStress() {
+                // API 650 Section 5.6.2.1 - Corrected formula
+                const s_yield = this.params.yield_stress / 2.4;
+                const s_ultimate = this.params.tensile_stress / 4.0;
+                return Math.min(s_yield, s_ultimate);
+            }
+
+            getMinimumThickness(diameter_m) {
+                // API 650 Table 5-1a - Minimum shell thickness excluding corrosion allowance
+                if (diameter_m < 15) return 5.0;
+                if (diameter_m < 36) return 6.0;
+                if (diameter_m < 45) return 8.0;
+                return 10.0;
+            }
+
+            roundToCommercialThickness(thickness) {
+                const commercial = [5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 32, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100];
+                for (let t of commercial) {
+                    if (t >= thickness) return t;
+                }
+                return commercial[commercial.length - 1];
+            }
+
+            calculateShellThickness() {
+                const D = this.params.diameter; // meters
+                const H = this.params.height; // meters
+                const G = this.params.specific_gravity;
+                const S = this.getAllowableStress(); // MPa
+                const E = this.params.joint_efficiency;
+                const CA = 3.0; // corrosion allowance in mm
+                const P = this.params.design_pressure / 1000; // Convert kPa to MPa
+
+                const num_courses = Math.ceil((H * 1000) / this.PLATE_WIDTH_STD);
+                const courses = {};
+
+                for (let course = 1; course <= num_courses; course++) {
+                    let course_height_mm, h_to_top_mm;
+                    
+                    // Calculate course dimensions
+                    if (course < num_courses) {
+                        course_height_mm = this.PLATE_WIDTH_STD;
+                        h_to_top_mm = course * this.PLATE_WIDTH_STD;
+                    } else {
+                        course_height_mm = (H * 1000) - (course - 1) * this.PLATE_WIDTH_STD;
+                        h_to_top_mm = H * 1000;
+                    }
+
+                    // Height of liquid above the point of calculation (middle of course)
+                    const h_mid_from_bottom_mm = h_to_top_mm - course_height_mm / 2;
+                    const H1 = Math.max(0, (H * 1000) - h_mid_from_bottom_mm) / 1000; // Height above point in meters
+
+                    // CORRECTED API 650 Formula: First calculate hydrostatic pressure, then thickness
+                    const P_hydro = (G * this.GRAVITY * H1) / 1000000; // MPa (hydrostatic pressure)
+                    const t_hydrostatic = (P_hydro * D * 1000) / (2 * S * E); // mm (API 650 standard formula)
+                    
+                    // Pressure thickness for internal design pressure
+                    const t_pressure = P > 0 ? (P * D * 1000) / (2 * S * E - P * 1000) : 0; // mm
+                    
+                    // Total calculated thickness
+                    const t_calculated = t_hydrostatic + t_pressure;
+                    
+                    // Minimum thickness requirement
+                    const t_min = this.getMinimumThickness(D);
+                    
+                    // Required thickness (maximum of calculated and minimum)
+                    const t_required = Math.max(t_calculated, t_min);
+                    
+                    // Final thickness with corrosion allowance
+                    const t_final = t_required + CA;
+                    
+                    // Commercial thickness
+                    const t_commercial = this.roundToCommercialThickness(t_final);
+
+                    courses[`Course_${course}`] = {
+                        height_from_bottom_mm: Math.round(h_to_top_mm),
+                        course_height_mm: Math.round(course_height_mm),
+                        liquid_height_above_point_m: Math.round(H1 * 100) / 100,
+                        hydrostatic_pressure_MPa: Math.round(P_hydro * 1000) / 1000,
+                        hydrostatic_thickness_mm: Math.round(t_hydrostatic * 100) / 100,
+                        pressure_thickness_mm: Math.round(t_pressure * 100) / 100,
+                        calculated_thickness_mm: Math.round(t_calculated * 100) / 100,
+                        minimum_thickness_mm: t_min,
+                        required_thickness_mm: Math.round(t_required * 100) / 100,
+                        with_corrosion_mm: Math.round(t_final * 100) / 100,
+                        commercial_thickness_mm: t_commercial
+                    };
+                }
+
+                return {
+                    design_parameters: {
+                        allowable_stress_MPa: Math.round(S * 10) / 10,
+                        joint_efficiency: E,
+                        number_of_courses: num_courses,
+                        
+                    },
+                    courses: courses
+                };
+            }
+
+            calculateBottomPlate() {
+                const D = this.params.diameter;
+                const t_min_bottom = 6.0; // mm minimum bottom plate thickness
+                const CA_bottom = 6.0; // mm corrosion allowance for bottom
+                const annular_required = D > 18.0;
+
+                const design = {
+                    bottom_plate_thickness_mm: t_min_bottom + CA_bottom,
+                    annular_plate_required: annular_required
+                };
+
+                if (annular_required) {
+                    const annular_width = Math.min(600, D * 1000 * 0.025);
+                    const t_annular = Math.max(8.0, t_min_bottom + 2.0) + CA_bottom;
+                    
+                    design.annular_width_mm = Math.round(annular_width);
+                    design.annular_thickness_mm = t_annular;
+                    design.center_plate_thickness_mm = t_min_bottom + CA_bottom;
+                }
+
+                return design;
+            }
+
+            calculateRoofDesign() {
+                const D = this.params.diameter;
+
+                // Roof type selection based on diameter
+                let roof_type, roof_thickness, roof_height, slope_ratio, slope_degrees;
+
+                if (D <= 40) {
+                    roof_type = "Self-Supporting Cone Roof";
+                    slope_ratio = 16; // 1:16 minimum slope
+                    slope_degrees = Math.degrees(Math.atan(1/16));
+                    roof_height = (D / 2) / slope_ratio;
+                    roof_thickness = 5.0 + this.params.corrosion_allowance_roof || 3.0;
+                } else if (D <= 60) {
+                    roof_type = "Column Supported Cone Roof";
+                    slope_ratio = 16;
+                    slope_degrees = Math.degrees(Math.atan(1/16));
+                    roof_height = (D / 2) / slope_ratio;
+                    roof_thickness = 6.0 + this.params.corrosion_allowance_roof || 3.0;
+                } else {
+                    roof_type = "Dome Roof";
+                    const dome_radius = 0.8 * D;
+                    roof_height = dome_radius - Math.sqrt(dome_radius**2 - (D/2)**2);
+                    roof_thickness = 6.0 + this.params.corrosion_allowance_roof || 3.0;
+                    slope_degrees = null;
+                    slope_ratio = null;
+                }
+
+                // Design loads
+                const live_load = Math.max(1.0, 1.5); // kPa (live load or snow load)
+                const wind_uplift = this.calculateRoofWindPressure();
+
+                const design = {
+                    roof_type: roof_type,
+                    roof_thickness_mm: roof_thickness,
+                    roof_height_m: Math.round(roof_height * 100) / 100,
+                    design_loads_kPa: {
+                        live_load: live_load,
+                        wind_uplift: Math.round(wind_uplift * 100) / 100,
+                        dead_load: 0.5
+                    }
+                };
+
+                if (slope_degrees) {
+                    design.slope_degrees = Math.round(slope_degrees * 10) / 10;
+                    design.slope_ratio = `1:${slope_ratio}`;
+                }
+
+                return design;
+            }
+
+            calculateRoofWindPressure() {
+                const V = this.params.wind_speed;
+                const V_mph = V * 2.237; // Convert m/s to mph
+                const q = 0.00256 * (V_mph ** 2); // kPa (dynamic pressure)
+                const Cp = -0.9; // Pressure coefficient for roof (suction)
+                return Math.abs(q * Cp);
+            }
+
+            calculateWindStability() {
+                const D = this.params.diameter;
+                const H = this.params.height;
+                const V = this.params.wind_speed;
+
+                // Wind pressure calculation
+                const V_mph = V * 2.237;
+                const q = 0.00256 * (V_mph ** 2); // kPa
+                const Cf = 0.7; // Shape factor for cylindrical tanks
+
+                const F_wind = q * Cf * D * H; // kN
+                const M_overturning = F_wind * H / 2; // kN⋅m
+
+                // Tank weights
+                const weights = this.calculateTankWeights();
+                const total_weight = Object.values(weights).reduce((a, b) => a + b, 0);
+
+                const M_resisting = total_weight * D / 2; // kN⋅m
+                const SF_overturning = M_overturning > 0 ? M_resisting / M_overturning : Infinity;
+
+                const friction_coeff = 0.4;
+                const F_friction = total_weight * friction_coeff;
+                const SF_sliding = F_wind > 0 ? F_friction / F_wind : Infinity;
+
+                return {
+                    wind_analysis: {
+                        wind_speed_design_ms: V,
+                        dynamic_pressure_kPa: Math.round(q * 100) / 100,
+                        horizontal_force_kN: Math.round(F_wind * 10) / 10,
+                        overturning_moment_kNm: Math.round(M_overturning * 10) / 10
+                    },
+                    resistance: {
+                        tank_weight_kN: Math.round(total_weight * 10) / 10,
+                        resisting_moment_kNm: Math.round(M_resisting * 10) / 10,
+                        friction_force_kN: Math.round(F_friction * 10) / 10
+                    },
+                    safety_factors: {
+                        overturning: Math.round(SF_overturning * 100) / 100,
+                        sliding: Math.round(SF_sliding * 100) / 100
+                    },
+                    weight_breakdown_kN: this.getTankWeightBreakdown()
+                };
+            }
+
+            getTankWeightBreakdown() {
+                const weights = this.calculateTankWeights();
+                return {
+                    shell: Math.round(weights.shell * 10) / 10,
+                    bottom: Math.round(weights.bottom * 10) / 10,
+                    roof: Math.round(weights.roof * 10) / 10,
+                    structures: Math.round(weights.structures * 10) / 10
+                };
+            }
+
+            calculateTankWeights() {
+                const D = this.params.diameter;
+                const H = this.params.height;
+
+                // Shell weight (using average thickness estimation)
+                const avg_shell_thickness = 12; // mm estimated
+                const shell_area = Math.PI * D * H;
+                const shell_volume = shell_area * avg_shell_thickness / 1000;
+                const shell_weight = shell_volume * this.STEEL_DENSITY * this.GRAVITY / 1000;
+
+                // Bottom weight
+                const bottom_area = Math.PI * Math.pow(D / 2, 2);
+                const bottom_thickness = 12; // mm estimated
+                const bottom_volume = bottom_area * bottom_thickness / 1000;
+                const bottom_weight = bottom_volume * this.STEEL_DENSITY * this.GRAVITY / 1000;
+
+                // Roof weight
+                const roof_area = Math.PI * Math.pow(D / 2, 2);
+                const roof_thickness = 6; // mm estimated
+                const roof_volume = roof_area * roof_thickness / 1000;
+                const roof_weight = roof_volume * this.STEEL_DENSITY * this.GRAVITY / 1000;
+
+                const structure_weight = roof_weight * 0.3;
+
+                return {
+                    shell: shell_weight,
+                    bottom: bottom_weight,
+                    roof: roof_weight,
+                    structures: structure_weight
+                };
+            }
+
+            calculateSeismicAnalysis() {
+                if (!this.params.ss_acceleration || !this.params.s1_acceleration) {
+                    return { error: "Seismic parameters not provided" };
+                }
+
+                const D = this.params.diameter;
+                const H = this.params.height;
+                const Hl = H * 0.9; // Liquid height (90% fill)
+
+                // Site factors (assumed)
+                const Fa = 1.0;
+                const Fv = 1.0;
+                const I = this.params.importance_factor || 1.0;
+
+                // Design accelerations
+                const Sds = (2/3) * Fa * this.params.ss_acceleration;
+                const Sd1 = (2/3) * Fv * this.params.s1_acceleration;
+
+                // Liquid mass
+                const V_liquid = Math.PI * Math.pow(D/2, 2) * Hl;
+                const W_liquid = V_liquid * this.params.specific_gravity * this.GRAVITY;
+
+                // Impulsive component (API 650 Appendix E)
+                const tanh_imp = Math.tanh(1.84 * Hl/D);
+                const Wi = W_liquid * tanh_imp / (1.84 * Hl/D);
+                const hi = Hl * (0.5 - (1/(2*1.84*Hl/D)) * (1 - tanh_imp));
+
+                // Convective component
+                const tanh_conv = Math.tanh(1.84 * D/Hl);
+                const Wc = W_liquid * (0.264 * (D/Hl) * tanh_conv);
+                const hc = Hl * (1 - (0.264 * (D/Hl)) * (1/Math.sinh(1.84 * D/Hl)));
+
+                // Natural periods
+                const Ti = 2 * Math.PI * Math.sqrt(hi / (9.81 * 1000));
+                const Tc = 2 * Math.PI * Math.sqrt(hc / (9.81 * 1000));
+
+                // Seismic coefficients
+                let Ai, Ac;
+                if (Ti <= Sd1/Sds) {
+                    Ai = Sds * (1 + (Ti/0.4 - 1) * Sds/Sd1) * I;
+                } else {
+                    Ai = Sd1 / Ti * I;
+                }
+
+                if (Tc <= Sd1/Sds) {
+                    Ac = Sds * I;
+                } else {
+                    Ac = Sd1 / Tc * I;
+                }
+
+                // Seismic forces
+                const Vi = Ai * Wi;
+                const Vc = Ac * Wc;
+
+                // Overturning moments
+                const Mi = Vi * hi;
+                const Mc = Vc * hc;
+                const M_total = Math.sqrt(Mi*Mi + Mc*Mc);
+
+                return {
+                    seismic_parameters: {
+                        design_accelerations: { 
+                            Sds: Math.round(Sds * 1000) / 1000, 
+                            Sd1: Math.round(Sd1 * 1000) / 1000 
+                        },
+                        importance_factor: I
+                    },
+                    liquid_masses_kN: {
+                        total: Math.round(W_liquid * 10) / 10,
+                        impulsive: Math.round(Wi * 10) / 10,
+                        convective: Math.round(Wc * 10) / 10
+                    },
+                    periods_sec: {
+                        impulsive: Math.round(Ti * 1000) / 1000,
+                        convective: Math.round(Tc * 1000) / 1000
+                    },
+                    seismic_forces_kN: {
+                        impulsive: Math.round(Vi * 10) / 10,
+                        convective: Math.round(Vc * 10) / 10
+                    },
+                    overturning_moments_kNm: {
+                        impulsive: Math.round(Mi * 10) / 10,
+                        convective: Math.round(Mc * 10) / 10,
+                        combined_srss: Math.round(M_total * 10) / 10
+                    }
+                };
+            }
+
+            calculateFoundationLoads() {
+                const D = this.params.diameter;
+                const weights = this.calculateTankWeights();
+                const tank_weight = Object.values(weights).reduce((a, b) => a + b, 0);
+
+                const content_volume = Math.PI * Math.pow(D/2, 2) * this.params.height;
+                const content_weight = content_volume * this.params.specific_gravity * this.GRAVITY;
+                const hydrotest_weight = content_volume * 1.0 * this.GRAVITY;
+
+                const foundation_area = Math.PI * Math.pow(D/2, 2);
+                const operating_pressure = (tank_weight + content_weight) / foundation_area;
+                const hydrotest_pressure = (tank_weight + hydrotest_weight) / foundation_area;
+
+                return {
+                    vertical_loads_kN: {
+                        tank_empty: Math.round(tank_weight * 10) / 10,
+                        content_operating: Math.round(content_weight * 10) / 10,
+                        content_hydrotest: Math.round(hydrotest_weight * 10) / 10
+                    },
+                    foundation_pressures_kPa: {
+                        operating: Math.round(operating_pressure * 10) / 10,
+                        hydrotest: Math.round(hydrotest_pressure * 10) / 10
+                    },
+                    foundation_area_m2: Math.round(foundation_area * 10) / 10
+                };
+            }
+        }
+
+        // Add Math.degrees function if not available
+        if (!Math.degrees) {
+            Math.degrees = function(radians) {
+                return radians * 180 / Math.PI;
+            };
+        }
+
+        function calculateTank() {
+            const formData = new FormData(document.getElementById('tankDesignForm'));
+            const params = {};
+            
+            for (let [key, value] of formData.entries()) {
+                if (key === 'material_grade' || key === 'seismic_zone') {
+                    params[key] = value;
+                } else {
+                    params[key] = parseFloat(value);
+                }
+            }
+
+            if (!params.capacity || params.capacity == 0) {
+                params.capacity = Math.PI * Math.pow(params.diameter/2, 2) * params.height;
+            }
+
+            const calculator = new API650Calculator(params);
+            
+            try {
+                const shellResults = calculator.calculateShellThickness();
+                const bottomResults = calculator.calculateBottomPlate();
+                const roofResults = calculator.calculateRoofDesign();
+                const windResults = calculator.calculateWindStability();
+                const seismicResults = calculator.calculateSeismicAnalysis();
+                const foundationResults = calculator.calculateFoundationLoads();
+
+                displayResults({
+                    project_info: {
+                        tank_id: `TK-${params.diameter.toFixed(0)}x${params.height.toFixed(0)}`,
+                        diameter_m: params.diameter,
+                        height_m: params.height,
+                        capacity_m3: Math.round(params.capacity),
+                        specific_gravity: params.specific_gravity,
+                        material_grade: params.material_grade,
+                        seismic_zone: params.seismic_zone
+                    },
+                    shell_design: shellResults,
+                    bottom_design: bottomResults,
+                    roof_design: roofResults,
+                    wind_stability: windResults,
+                    seismic_analysis: seismicResults,
+                    foundation_loads: foundationResults
+                });
+
+            } catch (error) {
+                document.getElementById('results').style.display = 'block';
+                document.getElementById('resultsContent').innerHTML = `<p class="error">
+
+
+	Error calculating tank design: ${error.message}</p>`;
+            }
+        }
+
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('resultsContent');
+            
+            let html = `
+                <div class="calc-section">
+                    <h3>PROJECT INFORMATION</h3>
+                    <table class="calc-table">
+                        <tr><td><strong>Tank ID:</strong></td><td>${results.project_info.tank_id}</td></tr>
+                        <tr><td><strong>Diameter:</strong></td><td>${results.project_info.diameter_m} m</td></tr>
+                        <tr><td><strong>Height:</strong></td><td>${results.project_info.height_m} m</td></tr>
+                        <tr><td><strong>Capacity:</strong></td><td>${results.project_info.capacity_m3} m³</td></tr>
+                        <tr><td><strong>Specific Gravity:</strong></td><td>${results.project_info.specific_gravity}</td></tr>
+                        <tr><td><strong>Material:</strong></td><td>${results.project_info.material_grade}</td></tr>
+                        <tr><td><strong>Seismic Zone:</strong></td><td>${results.project_info.seismic_zone}</td></tr>
+                    </table>
+                </div>
+
+                <div class="calc-section">
+                    <h3>SHELL DESIGN RESULTS</h3>
+                    <table class="calc-table">
+                        <thead>
+                            <tr>
+                                <th>Course</th>
+                                <th>Height from Bottom (mm)</th>
+                                <th>Course Height (mm)</th>
+                                <th>Liquid Height Above (m)</th>
+                                <th>Hydrostatic Pressure (MPa)</th>
+                                <th>Hydrostatic Thickness (mm)</th>
+                                <th>Pressure Thickness (mm)</th>
+                                <th>Calculated (mm)</th>
+                                <th>Minimum (mm)</th>
+                                <th>Required (mm)</th>
+                                <th>With CA (mm)</th>
+                                <th>Commercial (mm)</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+            
+            Object.entries(results.shell_design.courses).forEach(([course, data]) => {
+                html += `
+                    <tr>
+                        <td>${course.replace('_', ' ')}</td>
+                        <td>${data.height_from_bottom_mm}</td>
+                        <td>${data.course_height_mm}</td>
+                        <td>${data.liquid_height_above_point_m}</td>
+                        <td>${data.hydrostatic_pressure_MPa}</td>
+                        <td>${data.hydrostatic_thickness_mm}</td>
+                        <td>${data.pressure_thickness_mm}</td>
+                        <td>${data.calculated_thickness_mm}</td>
+                        <td>${data.minimum_thickness_mm}</td>
+                        <td>${data.required_thickness_mm}</td>
+                        <td>${data.with_corrosion_mm}</td>
+                        <td><strong>${data.commercial_thickness_mm}</strong></td>
+                    </tr>`;
+            });
+            
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="calc-section">
+                    <h3>BOTTOM PLATE DESIGN</h3>
+                    <table class="calc-table">
+                        <tr><td><strong>Bottom Plate Thickness:</strong></td><td>${results.bottom_design.bottom_plate_thickness_mm} mm</td></tr>
+                        <tr><td><strong>Annular Plate Required:</strong></td><td>${results.bottom_design.annular_plate_required ? 'Yes' : 'No'}</td></tr>`;
+            
+            if (results.bottom_design.annular_plate_required) {
+                html += `
+                    <tr><td><strong>Annular Width:</strong></td><td>${results.bottom_design.annular_width_mm} mm</td></tr>
+                    <tr><td><strong>Annular Thickness:</strong></td><td>${results.bottom_design.annular_thickness_mm} mm</td></tr>
+                    <tr><td><strong>Center Plate Thickness:</strong></td><td>${results.bottom_design.center_plate_thickness_mm} mm</td></tr>`;
+            }
+            
+            html += `
+                    </table>
+                </div>
+
+                <div class="calc-section">
+                    <h3>ROOF DESIGN</h3>
+                    <table class="calc-table">
+                        <tr><td><strong>Roof Type:</strong></td><td>${results.roof_design.roof_type}</td></tr>
+                        <tr><td><strong>Roof Thickness:</strong></td><td>${results.roof_design.roof_thickness_mm} mm</td></tr>
+                        <tr><td><strong>Roof Height:</strong></td><td>${results.roof_design.roof_height_m} m</td></tr>`;
+            
+            if (results.roof_design.slope_degrees) {
+                html += `<tr><td><strong>Slope:</strong></td><td>${results.roof_design.slope_degrees}° (${results.roof_design.slope_ratio})</td></tr>`;
+            }
+            
+            html += `
+                        <tr><td><strong>Live Load:</strong></td><td>${results.roof_design.design_loads_kPa.live_load} kPa</td></tr>
+                        <tr><td><strong>Wind Uplift:</strong></td><td>${results.roof_design.design_loads_kPa.wind_uplift} kPa</td></tr>
+                        <tr><td><strong>Dead Load:</strong></td><td>${results.roof_design.design_loads_kPa.dead_load} kPa</td></tr>
+                    </table>
+                </div>
+
+                <div class="calc-section">
+                    <h3>WIND STABILITY ANALYSIS</h3>
+                    <table class="calc-table">
+                        <tr><td><strong>Wind Speed:</strong></td><td>${results.wind_stability.wind_analysis.wind_speed_design_ms} m/s</td></tr>
+                        <tr><td><strong>Dynamic Pressure:</strong></td><td>${results.wind_stability.wind_analysis.dynamic_pressure_kPa} kPa</td></tr>
+                        <tr><td><strong>Horizontal Force:</strong></td><td>${results.wind_stability.wind_analysis.horizontal_force_kN} kN</td></tr>
+                        <tr><td><strong>Overturning Moment:</strong></td><td>${results.wind_stability.wind_analysis.overturning_moment_kNm} kN⋅m</td></tr>
+                        <tr><td><strong>Tank Weight:</strong></td><td>${results.wind_stability.resistance.tank_weight_kN} kN</td></tr>
+                        <tr><td><strong>Resisting Moment:</strong></td><td>${results.wind_stability.resistance.resisting_moment_kNm} kN⋅m</td></tr>
+                        <tr><td><strong>Friction Force:</strong></td><td>${results.wind_stability.resistance.friction_force_kN} kN</td></tr>
+                        <tr><td><strong>SF Overturning:</strong></td><td class="${results.wind_stability.safety_factors.overturning >= 1.5 ? 'ok' : 'error'}">${results.wind_stability.safety_factors.overturning}</td></tr>
+                        <tr><td><strong>SF Sliding:</strong></td><td class="${results.wind_stability.safety_factors.sliding >= 1.5 ? 'ok' : 'error'}">${results.wind_stability.safety_factors.sliding}</td></tr>
+                    </table>
+                </div>`;
+
+            if (!results.seismic_analysis.error) {
+                html += `
+                    <div class="calc-section">
+                        <h3>SEISMIC ANALYSIS</h3>
+                        <table class="calc-table">
+                            <tr><td><strong>Sds:</strong></td><td>${results.seismic_analysis.seismic_parameters.design_accelerations.Sds}</td></tr>
+                            <tr><td><strong>Sd1:</strong></td><td>${results.seismic_analysis.seismic_parameters.design_accelerations.Sd1}</td></tr>
+                            <tr><td><strong>Total Liquid Mass:</strong></td><td>${results.seismic_analysis.liquid_masses_kN.total} kN</td></tr>
+                            <tr><td><strong>Impulsive Mass:</strong></td><td>${results.seismic_analysis.liquid_masses_kN.impulsive} kN</td></tr>
+                            <tr><td><strong>Convective Mass:</strong></td><td>${results.seismic_analysis.liquid_masses_kN.convective} kN</td></tr>
+                            <tr><td><strong>Impulsive Period:</strong></td><td>${results.seismic_analysis.periods_sec.impulsive} sec</td></tr>
+                            <tr><td><strong>Convective Period:</strong></td><td>${results.seismic_analysis.periods_sec.convective} sec</td></tr>
+                            <tr><td><strong>Impulsive Force:</strong></td><td>${results.seismic_analysis.seismic_forces_kN.impulsive} kN</td></tr>
+                            <tr><td><strong>Convective Force:</strong></td><td>${results.seismic_analysis.seismic_forces_kN.convective} kN</td></tr>
+                            <tr><td><strong>Combined Overturning Moment:</strong></td><td>${results.seismic_analysis.overturning_moments_kNm.combined_srss} kN⋅m</td></tr>
+                        </table>
+                    </div>`;
+            }
+
+            html += `
+                <div class="calc-section">
+                    <h3>FOUNDATION LOADS</h3>
+                    <table class="calc-table">
+                        <tr><td><strong>Tank Empty:</strong></td><td>${results.foundation_loads.vertical_loads_kN.tank_empty} kN</td></tr>
+                        <tr><td><strong>Content Operating:</strong></td><td>${results.foundation_loads.vertical_loads_kN.content_operating} kN</td></tr>
+                        <tr><td><strong>Content Hydrotest:</strong></td><td>${results.foundation_loads.vertical_loads_kN.content_hydrotest} kN</td></tr>
+                        <tr><td><strong>Operating Pressure:</strong></td><td>${results.foundation_loads.foundation_pressures_kPa.operating} kPa</td></tr>
+                        <tr><td><strong>Hydrotest Pressure:</strong></td><td>${results.foundation_loads.foundation_pressures_kPa.hydrotest} kPa</td></tr>
+                        <tr><td><strong>Foundation Area:</strong></td><td>${results.foundation_loads.foundation_area_m2} m²</td></tr>
+                    </table>
+                </div>`;
+            
+            resultsDiv.innerHTML = html;
+            document.getElementById('results').style.display = 'block';
+        }
+
+        function clearForm() {
+            document.getElementById('tankDesignForm').reset();
+            document.getElementById('results').style.display = 'none';
+        }
+
+        function loadExample() {
+            document.getElementById('diameter').value = '20';
+            document.getElementById('height').value = '12';
+            document.getElementById('capacity').value = '3770';
+            document.getElementById('specific_gravity').value = '0.85';
+            document.getElementById('design_pressure').value = '2.5';
+            document.getElementById('operating_temp').value = '40';
+            document.getElementById('design_temp_max').value = '50';
+            document.getElementById('design_temp_min').value = '-10';
+            document.getElementById('material_grade').value = 'A516 Gr 70';
+            document.getElementById('tensile_stress').value = '485';
+            document.getElementById('yield_stress').value = '262';
+            document.getElementById('joint_efficiency').value = '0.85';
+            document.getElementById('wind_speed').value = '44';
+            document.getElementById('seismic_zone').value = 'Zona 4';
+            document.getElementById('ss_acceleration').value = '1.5';
+            document.getElementById('s1_acceleration').value = '0.6';
+        }
+
+        // Auto-update capacity when diameter or height changes
+        document.getElementById('diameter').addEventListener('input', updateCapacity);
+        document.getElementById('height').addEventListener('input', updateCapacity);
+
+        function updateCapacity() {
+            const diameter = parseFloat(document.getElementById('diameter').value) || 0;
+            const height = parseFloat(document.getElementById('height').value) || 0;
+            
+            if (diameter > 0 && height > 0) {
+                const capacity = Math.PI * Math.pow(diameter/2, 2) * height;
+                document.getElementById('capacity').value = Math.round(capacity);
+            }
+        }
+
+        // Update material properties when grade changes
+        document.getElementById('material_grade').addEventListener('change', function() {
+            const grade = this.value;
+            const materialProps = {
+                'A516 Gr 70': { tensile: 485, yield: 262 },
+                'A36': { tensile: 400, yield: 250 },
+                'A283 Gr C': { tensile: 380, yield: 205 },
+                'A285 Gr C': { tensile: 380, yield: 205 },
+                'A516 Gr 55': { tensile: 380, yield: 207 },
+                'A516 Gr 60': { tensile: 415, yield: 221 },
+                'A516 Gr 65': { tensile: 450, yield: 241 },
+                'A537 Cl 1': { tensile: 485, yield: 345 }
+            };
+            
+            if (materialProps[grade]) {
+                document.getElementById('tensile_stress').value = materialProps[grade].tensile;
+                document.getElementById('yield_stress').value = materialProps[grade].yield;
+            }
+        });
+
+        // Load example data on page load
+        window.addEventListener('load', function() {
+            loadExample();
+        });
+    </script>
+</body>
+</html>

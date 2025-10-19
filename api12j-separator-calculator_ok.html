@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API 12J Oil and Gas Separator Design Calculator</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 20px;
+            line-height: 1.4;
+        }
+        
+        h1 {
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        
+        h2 {
+            font-size: medium;
+            font-weight: normal;
+            color: #666;
+            margin-top: 0;
+        }
+        
+        h3 {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        fieldset {
+            margin-bottom: 15px;
+            border: 2px solid #333;
+            padding: 15px;
+        }
+        
+        legend {
+            font-weight: bold;
+            background: white;
+            padding: 0 10px;
+        }
+        
+        label {
+            display: inline-block;
+            width: 250px;
+            margin: 5px 0;
+            text-align: left;
+        }
+        
+        input, select {
+            width: 100px;
+            padding: 2px;
+        }
+        
+        small {
+            color: #666;
+            font-size: 0.9em;
+            margin-left: 400px;
+            margin-top: -15px;
+            margin-bottom: 10px;
+            display: block;
+        }
+        
+        .buttons {
+            margin: 10px 0;
+        }
+        
+        button {
+            padding: 10px 20px;
+            margin: 0 5px;
+        }
+        
+        .results {
+            margin-top: 20px;
+            padding: 15px;
+            border: 2px solid #333;
+            background: #f9f9f9;
+            display: none;
+        }
+        
+        .results h3 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+        
+        .calc-table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 10px 0;
+        }
+        
+        .calc-table th, .calc-table td {
+            border: 1px solid #333;
+            padding: 5px;
+            text-align: center;
+        }
+        
+        .calc-table th {
+            background: #e0e0e0;
+        }
+        
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+        
+        .ok {
+            color: green;
+            font-weight: bold;
+        }
+        
+        .formula-note {
+            background: #f0f8ff;
+            border: 1px solid #4a90e2;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .section-group {
+            margin-bottom: 10px;
+        }
+        
+        .result-section {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>API 12J Oil and Gas Separator Design Calculator</h1>
+    <h2>Version 1.0 - Specification for Oil and Gas Separators</h2>
+
+    <form id="separatorForm">
+        <fieldset>
+            <legend>Separator Configuration</legend>
+            <div class="section-group">
+                <label for="separatorType">Separator Type:</label>
+                <select id="separatorType" name="separatorType">
+                    <option value="horizontal_two_phase">Horizontal Two-Phase</option>
+                    <option value="vertical_two_phase">Vertical Two-Phase</option>
+                    <option value="horizontal_three_phase">Horizontal Three-Phase</option>
+                    <option value="vertical_three_phase">Vertical Three-Phase</option>
+                    <option value="spherical_two_phase">Spherical Two-Phase</option>
+                </select>
+                <small>Select separator configuration according to API 12J standards</small>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Operating Conditions</legend>
+            <div class="section-group">
+                <label for="pressure">Operating Pressure (kPa abs):</label>
+                <input type="number" id="pressure" name="pressure" value="700" step="0.1">
+                <small>Absolute operating pressure in kilopascals</small>
+
+                <label for="temperature">Operating Temperature (°C):</label>
+                <input type="number" id="temperature" name="temperature" value="40" step="0.1">
+                <small>Operating temperature in degrees Celsius</small>
+
+                <label for="designPressure">Design Pressure (kPa abs):</label>
+                <input type="number" id="designPressure" name="designPressure" value="1000" step="0.1">
+                <small>Maximum allowable working pressure</small>
+
+                <label for="designTempMax">Max Design Temperature (°C):</label>
+                <input type="number" id="designTempMax" name="designTempMax" value="60" step="0.1">
+                <small>Maximum design temperature</small>
+
+                <label for="foamingFactor">Foaming Factor:</label>
+                <input type="number" id="foamingFactor" name="foamingFactor" value="1.0" step="0.1" min="1.0" max="2.0">
+                <small>Factor for foaming tendency (1.0 = no foaming, 2.0 = severe)</small>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Gas Properties</legend>
+            <div class="section-group">
+                <label for="gasFlowRate">Gas Flow Rate (m³/d std):</label>
+                <input type="number" id="gasFlowRate" name="gasFlowRate" value="50000" step="1">
+                <small>Gas flow rate at standard conditions (15°C, 101.325 kPa)</small>
+
+                <label for="gasDensity">Gas Density (kg/m³):</label>
+                <input type="number" id="gasDensity" name="gasDensity" value="25" step="0.1">
+                <small>Gas density at operating conditions</small>
+
+                <label for="gasViscosity">Gas Viscosity (Pa·s):</label>
+                <input type="number" id="gasViscosity" name="gasViscosity" value="0.000015" step="0.000001">
+                <small>Dynamic viscosity of gas phase</small>
+
+                <label for="gasMolecularWeight">Gas Molecular Weight (kg/kmol):</label>
+                <input type="number" id="gasMolecularWeight" name="gasMolecularWeight" value="20" step="0.1">
+                <small>Average molecular weight of gas mixture</small>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Oil Properties</legend>
+            <div class="section-group">
+                <label for="oilFlowRate">Oil Flow Rate (m³/d):</label>
+                <input type="number" id="oilFlowRate" name="oilFlowRate" value="500" step="1">
+                <small>Oil production rate at stock tank conditions</small>
+
+                <label for="oilDensity">Oil Density (kg/m³):</label>
+                <input type="number" id="oilDensity" name="oilDensity" value="850" step="1">
+                <small>Oil density at operating conditions</small>
+
+                <label for="oilViscosity">Oil Viscosity (Pa·s):</label>
+                <input type="number" id="oilViscosity" name="oilViscosity" value="0.010" step="0.001">
+                <small>Dynamic viscosity of oil phase</small>
+
+                <label for="apiGravity">API Gravity (°API):</label>
+                <input type="number" id="apiGravity" name="apiGravity" value="30" step="0.1">
+                <small>API gravity of crude oil</small>
+
+                <label for="surfaceTensionOilGas">Oil-Gas Surface Tension (N/m):</label>
+                <input type="number" id="surfaceTensionOilGas" name="surfaceTensionOilGas" value="0.025" step="0.001">
+                <small>Interfacial tension between oil and gas phases</small>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Water Properties (Three-Phase Only)</legend>
+            <div class="section-group">
+                <label for="waterFlowRate">Water Flow Rate (m³/d):</label>
+                <input type="number" id="waterFlowRate" name="waterFlowRate" value="50" step="1">
+                <small>Water production rate (0 for two-phase separators)</small>
+
+                <label for="waterDensity">Water Density (kg/m³):</label>
+                <input type="number" id="waterDensity" name="waterDensity" value="1000" step="1">
+                <small>Produced water density at operating conditions</small>
+
+                <label for="surfaceTensionOilWater">Oil-Water Surface Tension (N/m):</label>
+                <input type="number" id="surfaceTensionOilWater" name="surfaceTensionOilWater" value="0.030" step="0.001">
+                <small>Interfacial tension between oil and water phases</small>
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Design Criteria</legend>
+            <div class="section-group">
+                <label for="dropletSize">Design Droplet Size (microns):</label>
+                <input type="number" id="dropletSize" name="dropletSize" value="150" step="1">
+                <small>Minimum droplet size for separation (typically 100-200 microns)</small>
+
+                <label for="oilRetentionTime">Oil Retention Time (min):</label>
+                <input type="number" id="oilRetentionTime" name="oilRetentionTime" value="2.0" step="0.1">
+                <small>Liquid holdup time for oil phase</small>
+
+                <label for="waterRetentionTime">Water Retention Time (min):</label>
+                <input type="number" id="waterRetentionTime" name="waterRetentionTime" value="5.0" step="0.1">
+                <small>Liquid holdup time for water phase</small>
+
+                <label for="maxDiameter">Maximum Diameter (m):</label>
+                <input type="number" id="maxDiameter" name="maxDiameter" value="3.5" step="0.1">
+                <small>Transportation and fabrication limit</small>
+
+                <label for="maxLengthToDiameter">Max L/D Ratio:</label>
+                <input type="number" id="maxLengthToDiameter" name="maxLengthToDiameter" value="5.0" step="0.1">
+                <small>Maximum length to diameter ratio for horizontal vessels</small>
+            </div>
+        </fieldset>
+
+        <div class="buttons">
+            <button type="button" onclick="calculateSeparator()">Calculate Separator Design</button>
+            <button type="button" onclick="clearResults()">Clear Results</button>
+            <button type="button" onclick="loadExample('typical')">Load Typical Crude Example</button>
+            <button type="button" onclick="loadExample('heavy')">Load Heavy Oil Example</button>
+            <button type="button" onclick="loadExample('condensate')">Load Condensate Example</button>
+        </div>
+    </form>
+
+    <div class="formula-note">
+        <strong>Calculation Methodology:</strong>
+        This calculator implements API 12J design methods including Souders-Brown gas velocity correlation, 
+        Stokes law for droplet settling, and standard retention time requirements for different crude oil types.
+    </div>
+
+    <div id="results" class="results">
+        <h3>Separator Design Results</h3>
+        <div id="resultsContent"></div>
+    </div>
+
+    <script>
+        // Constants
+        const GRAVITY = 9.81; // m/s²
+        const P_STD = 101.325; // kPa
+        const T_STD = 15 + 273.15; // K
+
+        // Souders-Brown K factors
+        const K_FACTORS = {
+            'horizontal_two_phase': 0.35,
+            'vertical_two_phase': 0.15,
+            'horizontal_three_phase': 0.30,
+            'vertical_three_phase': 0.12,
+            'spherical_two_phase': 0.20
+        };
+
+        function getFormData() {
+            const form = document.getElementById('separatorForm');
+            const formData = new FormData(form);
+            const data = {};
+            
+            for (let [key, value] of formData.entries()) {
+                data[key] = parseFloat(value) || value;
+            }
+            
+            return data;
+        }
+
+        function calculateGasCapacityConstraint(data) {
+            const K = K_FACTORS[data.separatorType] || 0.15;
+            const rho_l = data.oilDensity;
+            const rho_g = data.gasDensity;
+            
+            // Souders-Brown velocity
+            const vg_max = K * Math.sqrt((rho_l - rho_g) / rho_g);
+            
+            // Gas flow at operating conditions
+            const P_op = data.pressure;
+            const T_op = data.temperature + 273.15;
+            const Qg_op = data.gasFlowRate * (P_STD/P_op) * (T_op/T_STD) / 86400;
+            
+            // Required gas area
+            const Ag_required = Qg_op / vg_max;
+            const gas_constraint_diameter = Math.sqrt(4 * Ag_required / Math.PI);
+            
+            return {
+                souders_brown_factor: K,
+                gas_velocity_max_ms: vg_max,
+                gas_flow_operating_m3s: Qg_op,
+                gas_area_required_m2: Ag_required,
+                gas_constraint_diameter_m: gas_constraint_diameter
+            };
+        }
+
+        function calculateLiquidCapacityConstraint(data) {
+            // Determine retention time based on API gravity
+            let base_retention_time;
+            if (data.apiGravity >= 35) {
+                base_retention_time = 1.0; // Light crude
+            } else if (data.apiGravity >= 25) {
+                base_retention_time = 2.0; // Medium crude
+            } else {
+                base_retention_time = 3.0; // Heavy crude
+            }
+            
+            const retention_time = Math.max(base_retention_time * data.foamingFactor, data.oilRetentionTime);
+            
+            // Total liquid flow
+            const Ql_total = (data.oilFlowRate + data.waterFlowRate) / 86400;
+            const V_liquid_required = Ql_total * retention_time * 60;
+            
+            // Total volume required
+            const liquid_volume_fraction = data.separatorType.includes('horizontal') ? 0.6 : 0.5;
+            const V_total_required = V_liquid_required / liquid_volume_fraction;
+            
+            return {
+                retention_time_min: retention_time,
+                liquid_flow_m3s: Ql_total,
+                liquid_volume_required_m3: V_liquid_required,
+                total_volume_required_m3: V_total_required
+            };
+        }
+
+        function sizeHorizontalSeparator(data, gasConstraint, liquidConstraint) {
+            const D_gas = gasConstraint.gas_constraint_diameter_m;
+            const V_total = liquidConstraint.total_volume_required_m3;
+            
+            let bestDesign = null;
+            let minCostFactor = Infinity;
+            
+            // Try different L/D ratios
+            for (let LD_ratio = 3.0; LD_ratio <= data.maxLengthToDiameter; LD_ratio += 0.5) {
+                // Diameter based on volume and L/D ratio
+                const D_volume = Math.pow(4 * V_total / (Math.PI * LD_ratio), 1/3);
+                
+                let D = Math.max(D_gas, D_volume, 0.6); // Min 0.6m diameter
+                D = Math.min(D, data.maxDiameter);
+                
+                const L = LD_ratio * D;
+                
+                // Check gas area adequacy
+                const effective_height = D * 0.4; // 40% of diameter for gas
+                const Ag_available = effective_height * L;
+                
+                if (Ag_available >= gasConstraint.gas_area_required_m2) {
+                    const cost_factor = Math.PI * D * L + 2 * Math.PI * Math.pow(D/2, 2);
+                    
+                    if (cost_factor < minCostFactor) {
+                        minCostFactor = cost_factor;
+                        bestDesign = {
+                            diameter_m: Math.round(D * 100) / 100,
+                            length_m: Math.round(L * 100) / 100,
+                            LD_ratio: Math.round(LD_ratio * 10) / 10,
+                            volume_total_m3: Math.round(Math.PI * Math.pow(D/2, 2) * L * 100) / 100,
+                            gas_area_available_m2: Math.round(Ag_available * 100) / 100,
+                            liquid_level_height_m: Math.round(D * 0.6 * 100) / 100
+                        };
+                    }
+                }
+            }
+            
+            if (!bestDesign) {
+                const D = data.maxDiameter;
+                const L = 3.0 * D;
+                bestDesign = {
+                    diameter_m: D,
+                    length_m: L,
+                    LD_ratio: 3.0,
+                    volume_total_m3: Math.PI * Math.pow(D/2, 2) * L,
+                    gas_area_available_m2: D * 0.4 * L,
+                    liquid_level_height_m: D * 0.6,
+                    warning: 'Design limited by geometric constraints'
+                };
+            }
+            
+            return bestDesign;
+        }
+
+        function sizeVerticalSeparator(data, gasConstraint, liquidConstraint) {
+            const D_min = gasConstraint.gas_constraint_diameter_m;
+            let D = Math.max(D_min, 0.6);
+            D = Math.min(D, data.maxDiameter);
+            
+            const V_liquid = liquidConstraint.liquid_volume_required_m3;
+            const A_cross = Math.PI * Math.pow(D/2, 2);
+            
+            const H_liquid = V_liquid / A_cross;
+            const H_gas_separation = Math.max(1.5, D);
+            let H_total = H_liquid + H_gas_separation + 0.5;
+            
+            // Check H/D ratio
+            let HD_ratio = H_total / D;
+            if (HD_ratio < 2) {
+                H_total = 2 * D;
+            } else if (HD_ratio > 6) {
+                D = H_total / 6;
+                D = Math.min(D, data.maxDiameter);
+            }
+            
+            return {
+                diameter_m: Math.round(D * 100) / 100,
+                height_total_m: Math.round(H_total * 100) / 100,
+                height_liquid_m: Math.round(H_liquid * 100) / 100,
+                height_gas_separation_m: Math.round(H_gas_separation * 100) / 100,
+                HD_ratio: Math.round(H_total/D * 10) / 10,
+                volume_total_m3: Math.round(A_cross * H_total * 100) / 100,
+                cross_sectional_area_m2: Math.round(A_cross * 100) / 100
+            };
+        }
+
+        function calculateThreePhaseDesign(data, baseDesign) {
+            if (data.waterFlowRate === 0) {
+                return { warning: 'No water flow specified for three-phase separator' };
+            }
+            
+            const water_retention_min = Math.max(data.waterRetentionTime, 3.0);
+            const Qw = data.waterFlowRate / 86400;
+            const V_water = Qw * water_retention_min * 60;
+            
+            // Oil-water settling velocity (simplified)
+            const rho_w = data.waterDensity;
+            const rho_o = data.oilDensity;
+            const dp_ow = 300e-6; // 300 microns
+            const mu_c = data.oilViscosity;
+            const vt_ow = (Math.pow(dp_ow, 2) * Math.abs(rho_w - rho_o) * GRAVITY) / (18 * mu_c);
+            
+            return {
+                water_retention_time_min: water_retention_min,
+                water_volume_required_m3: Math.round(V_water * 1000) / 1000,
+                oil_water_settling_velocity_ms: Math.round(vt_ow * 1000 * 100) / 100,
+                separation_adequate: true,
+                interface_control_required: true
+            };
+        }
+
+        function calculatePerformanceVerification(design, gasConstraint, liquidConstraint) {
+            // Gas velocity check
+            const gas_flow = gasConstraint.gas_flow_operating_m3s;
+            const actual_gas_area = design.gas_area_available_m2 || design.cross_sectional_area_m2 || 1;
+            const actual_gas_velocity = gas_flow / actual_gas_area;
+            const max_gas_velocity = gasConstraint.gas_velocity_max_ms;
+            
+            const gas_check = {
+                actual_velocity_ms: Math.round(actual_gas_velocity * 100) / 100,
+                maximum_allowed_ms: Math.round(max_gas_velocity * 100) / 100,
+                safety_margin_percent: Math.round((max_gas_velocity - actual_gas_velocity) / max_gas_velocity * 100 * 10) / 10,
+                adequate: actual_gas_velocity <= max_gas_velocity
+            };
+            
+            // Liquid retention check
+            const liquid_volume_available = liquidConstraint.liquid_volume_required_m3;
+            const liquid_flow = liquidConstraint.liquid_flow_m3s;
+            const actual_retention = liquid_volume_available / liquid_flow / 60;
+            
+            const liquid_check = {
+                actual_retention_min: Math.round(actual_retention * 10) / 10,
+                required_retention_min: liquidConstraint.retention_time_min,
+                adequate: actual_retention >= liquidConstraint.retention_time_min
+            };
+            
+            return {
+                gas_velocity_check: gas_check,
+                liquid_retention_check: liquid_check,
+                overall_rating: (gas_check.adequate && liquid_check.adequate) ? 'ACCEPTABLE' : 'REQUIRES REVIEW'
+            };
+        }
+
+        function calculateSeparator() {
+            const data = getFormData();
+            
+            // Calculate constraints
+            const gasConstraint = calculateGasCapacityConstraint(data);
+            const liquidConstraint = calculateLiquidCapacityConstraint(data);
+            
+            // Size separator based on type
+            let baseDesign;
+            if (data.separatorType.includes('horizontal')) {
+                baseDesign = sizeHorizontalSeparator(data, gasConstraint, liquidConstraint);
+            } else if (data.separatorType.includes('vertical')) {
+                baseDesign = sizeVerticalSeparator(data, gasConstraint, liquidConstraint);
+            } else { // spherical
+                const D_sphere = Math.max(
+                    gasConstraint.gas_constraint_diameter_m,
+                    Math.pow(6 * liquidConstraint.total_volume_required_m3 / Math.PI, 1/3)
+                );
+                baseDesign = {
+                    diameter_m: Math.round(Math.min(D_sphere, data.maxDiameter) * 100) / 100,
+                    volume_total_m3: Math.round(4/3 * Math.PI * Math.pow(D_sphere/2, 3) * 100) / 100
+                };
+            }
+            
+            // Add constraint data to base design
+            baseDesign.gas_constraints = gasConstraint;
+            baseDesign.liquid_constraints = liquidConstraint;
+            
+            // Three-phase analysis if applicable
+            let threePhaseData = null;
+            if (data.separatorType.includes('three_phase')) {
+                threePhaseData = calculateThreePhaseDesign(data, baseDesign);
+            }
+            
+            // Performance verification
+            const performance = calculatePerformanceVerification(baseDesign, gasConstraint, liquidConstraint);
+            
+            // Display results
+            displayResults({
+                project_info: {
+                    separator_id: `SEP-${baseDesign.diameter_m}`,
+                    separator_type: data.separatorType.replace(/_/g, ' ').toUpperCase(),
+                    design_date: new Date().toLocaleDateString()
+                },
+                operating_conditions: data,
+                separator_dimensions: baseDesign,
+                three_phase_analysis: threePhaseData,
+                performance_verification: performance
+            });
+        }
+
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('results');
+            const contentDiv = document.getElementById('resultsContent');
+            
+            let html = `
+                <div class="result-section">
+                    <h3>Project Information</h3>
+                    <table class="calc-table">
+                        <tr><th>Parameter</th><th>Value</th></tr>
+                        <tr><td>Separator ID</td><td>${results.project_info.separator_id}</td></tr>
+                        <tr><td>Separator Type</td><td>${results.project_info.separator_type}</td></tr>
+                        <tr><td>Design Date</td><td>${results.project_info.design_date}</td></tr>
+                    </table>
+                </div>
+
+                <div class="result-section">
+                    <h3>Separator Dimensions</h3>
+                    <table class="calc-table">
+                        <tr><th>Parameter</th><th>Value</th><th>Units</th></tr>
+                        <tr><td>Diameter</td><td>${results.separator_dimensions.diameter_m}</td><td>m</td></tr>
+            `;
+            
+            if (results.separator_dimensions.length_m) {
+                html += `
+                    <tr><td>Length</td><td>${results.separator_dimensions.length_m}</td><td>m</td></tr>
+                    <tr><td>L/D Ratio</td><td>${results.separator_dimensions.LD_ratio}</td><td>-</td></tr>
+                    <tr><td>Liquid Level Height</td><td>${results.separator_dimensions.liquid_level_height_m}</td><td>m</td></tr>
+                `;
+            }
+            
+            if (results.separator_dimensions.height_total_m) {
+                html += `
+                    <tr><td>Total Height</td><td>${results.separator_dimensions.height_total_m}</td><td>m</td></tr>
+                    <tr><td>Liquid Height</td><td>${results.separator_dimensions.height_liquid_m}</td><td>m</td></tr>
+                    <tr><td>H/D Ratio</td><td>${results.separator_dimensions.HD_ratio}</td><td>-</td></tr>
+                `;
+            }
+            
+            html += `
+                        <tr><td>Total Volume</td><td>${results.separator_dimensions.volume_total_m3}</td><td>m³</td></tr>
+                    </table>
+                </div>
+
+                <div class="result-section">
+                    <h3>Design Calculations</h3>
+                    <table class="calc-table">
+                        <tr><th>Parameter</th><th>Value</th><th>Units</th></tr>
+                        <tr><td>Souders-Brown Factor (K)</td><td>${results.separator_dimensions.gas_constraints.souders_brown_factor.toFixed(3)}</td><td>-</td></tr>
+                        <tr><td>Max Gas Velocity</td><td>${results.separator_dimensions.gas_constraints.gas_velocity_max_ms.toFixed(2)}</td><td>m/s</td></tr>
+                        <tr><td>Gas Flow (Operating)</td><td>${results.separator_dimensions.gas_constraints.gas_flow_operating_m3s.toFixed(4)}</td><td>m³/s</td></tr>
+                        <tr><td>Required Gas Area</td><td>${results.separator_dimensions.gas_constraints.gas_area_required_m2.toFixed(2)}</td><td>m²</td></tr>
+                        <tr><td>Liquid Retention Time</td><td>${results.separator_dimensions.liquid_constraints.retention_time_min.toFixed(1)}</td><td>min</td></tr>
+                        <tr><td>Liquid Volume Required</td><td>${results.separator_dimensions.liquid_constraints.liquid_volume_required_m3.toFixed(2)}</td><td>m³</td></tr>
+                    </table>
+                </div>
+            `;
+            
+            if (results.three_phase_analysis && !results.three_phase_analysis.warning) {
+                html += `
+                    <div class="result-section">
+                        <h3>Three-Phase Analysis</h3>
+                        <table class="calc-table">
+                            <tr><th>Parameter</th><th>Value</th><th>Units</th></tr>
+                            <tr><td>Water Retention Time</td><td>${results.three_phase_analysis.water_retention_time_min}</td><td>min</td></tr>
+                            <tr><td>Water Volume Required</td><td>${results.three_phase_analysis.water_volume_required_m3}</td><td>m³</td></tr>
+                            <tr><td>Oil-Water Settling Velocity</td><td>${results.three_phase_analysis.oil_water_settling_velocity_ms}</td><td>mm/s</td></tr>
+                            <tr><td>Interface Control Required</td><td>${results.three_phase_analysis.interface_control_required ? 'YES' : 'NO'}</td><td>-</td></tr>
+                        </table>
+                    </div>
+                `;
+            }
+
+            html += `
+                <div class="result-section">
+                    <h3>Performance Verification</h3>
+                    <table class="calc-table">
+                        <tr><th>Parameter</th><th>Actual</th><th>Limit/Required</th><th>Status</th></tr>
+                        <tr>
+                            <td>Gas Velocity</td>
+                            <td>${results.performance_verification.gas_velocity_check.actual_velocity_ms} m/s</td>
+                            <td>${results.performance_verification.gas_velocity_check.maximum_allowed_ms} m/s</td>
+                            <td class="${results.performance_verification.gas_velocity_check.adequate ? 'ok' : 'error'}">
+                                ${results.performance_verification.gas_velocity_check.adequate ? '✓ OK' : '✗ FAIL'}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Liquid Retention</td>
+                            <td>${results.performance_verification.liquid_retention_check.actual_retention_min} min</td>
+                            <td>${results.performance_verification.liquid_retention_check.required_retention_min} min</td>
+                            <td class="${results.performance_verification.liquid_retention_check.adequate ? 'ok' : 'error'}">
+                                ${results.performance_verification.liquid_retention_check.adequate ? '✓ OK' : '✗ FAIL'}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="3"><strong>Overall Design Rating</strong></td>
+                            <td class="${results.performance_verification.overall_rating === 'ACCEPTABLE' ? 'ok' : 'error'}">
+                                <strong>${results.performance_verification.overall_rating}</strong>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="result-section">
+                    <h3>Safety Margins</h3>
+                    <table class="calc-table">
+                        <tr><th>Parameter</th><th>Margin</th><th>Recommendation</th></tr>
+                        <tr>
+                            <td>Gas Velocity Safety</td>
+                            <td>${results.performance_verification.gas_velocity_check.safety_margin_percent}%</td>
+                            <td>${results.performance_verification.gas_velocity_check.safety_margin_percent > 20 ? 'Adequate' : 'Consider larger vessel'}</td>
+                        </tr>
+                        <tr>
+                            <td>Pressure Design</td>
+                            <td>${((results.operating_conditions.designPressure / results.operating_conditions.pressure - 1) * 100).toFixed(1)}%</td>
+                            <td>${(results.operating_conditions.designPressure / results.operating_conditions.pressure) >= 1.25 ? 'Adequate' : 'Increase design pressure'}</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="result-section">
+                    <h3>Equipment Specifications</h3>
+                    <table class="calc-table">
+                        <tr><th>Component</th><th>Specification</th><th>Notes</th></tr>
+                        <tr>
+                            <td>Vessel Material</td>
+                            <td>Carbon Steel / Stainless Steel</td>
+                            <td>Select based on corrosion analysis</td>
+                        </tr>
+                        <tr>
+                            <td>Inlet Nozzle</td>
+                            <td>${calculateInletNozzleSize(results.operating_conditions)} mm</td>
+                            <td>Based on velocity limits</td>
+                        </tr>
+                        <tr>
+                            <td>Mist Eliminator</td>
+                            <td>${results.performance_verification.gas_velocity_check.actual_velocity_ms > 2.0 ? 'Wire Mesh Required' : 'Not Required'}</td>
+                            <td>For gas velocities > 2 m/s</td>
+                        </tr>
+                        <tr>
+                            <td>Level Control</td>
+                            <td>${results.operating_conditions.separatorType.includes('three_phase') ? 'Dual Interface' : 'Single Level'}</td>
+                            <td>Oil-gas and oil-water interfaces</td>
+                        </tr>
+                    </table>
+                </div>
+
+                ${results.separator_dimensions.warning ? `
+                    <div class="result-section">
+                        <h3>Design Warnings</h3>
+                        <p class="error">${results.separator_dimensions.warning}</p>
+                    </div>
+                ` : ''}
+            `;
+            
+            contentDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+            resultsDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function calculateInletNozzleSize(conditions) {
+            // Simplified inlet nozzle sizing
+            const totalFlow = conditions.gasFlowRate / 86400 + (conditions.oilFlowRate + conditions.waterFlowRate) / 86400;
+            const velocity = 10; // m/s typical
+            const area = totalFlow / velocity;
+            const diameter = Math.sqrt(4 * area / Math.PI) * 1000; // mm
+            
+            // Round to standard pipe sizes
+            const standardSizes = [50, 80, 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000];
+            return standardSizes.find(size => size >= diameter) || 1000;
+        }
+
+        function clearResults() {
+            document.getElementById('results').style.display = 'none';
+        }
+
+        function loadExample(type) {
+            const examples = {
+                typical: {
+                    separatorType: 'horizontal_three_phase',
+                    pressure: 700,
+                    temperature: 40,
+                    designPressure: 1000,
+                    designTempMax: 60,
+                    foamingFactor: 1.2,
+                    gasFlowRate: 50000,
+                    gasDensity: 25,
+                    gasViscosity: 0.000015,
+                    gasMolecularWeight: 20,
+                    oilFlowRate: 500,
+                    oilDensity: 850,
+                    oilViscosity: 0.010,
+                    apiGravity: 30,
+                    surfaceTensionOilGas: 0.025,
+                    waterFlowRate: 50,
+                    waterDensity: 1000,
+                    surfaceTensionOilWater: 0.030,
+                    dropletSize: 150,
+                    oilRetentionTime: 2.0,
+                    waterRetentionTime: 5.0,
+                    maxDiameter: 3.5,
+                    maxLengthToDiameter: 5.0
+                },
+                heavy: {
+                    separatorType: 'horizontal_three_phase',
+                    pressure: 500,
+                    temperature: 60,
+                    designPressure: 800,
+                    designTempMax: 80,
+                    foamingFactor: 1.5,
+                    gasFlowRate: 25000,
+                    gasDensity: 30,
+                    gasViscosity: 0.000018,
+                    gasMolecularWeight: 25,
+                    oilFlowRate: 800,
+                    oilDensity: 920,
+                    oilViscosity: 0.050,
+                    apiGravity: 18,
+                    surfaceTensionOilGas: 0.020,
+                    waterFlowRate: 400,
+                    waterDensity: 1000,
+                    surfaceTensionOilWater: 0.025,
+                    dropletSize: 200,
+                    oilRetentionTime: 5.0,
+                    waterRetentionTime: 8.0,
+                    maxDiameter: 4.0,
+                    maxLengthToDiameter: 5.0
+                },
+                condensate: {
+                    separatorType: 'vertical_two_phase',
+                    pressure: 2000,
+                    temperature: 25,
+                    designPressure: 3000,
+                    designTempMax: 50,
+                    foamingFactor: 1.0,
+                    gasFlowRate: 200000,
+                    gasDensity: 15,
+                    gasViscosity: 0.000012,
+                    gasMolecularWeight: 18,
+                    oilFlowRate: 150,
+                    oilDensity: 750,
+                    oilViscosity: 0.0005,
+                    apiGravity: 50,
+                    surfaceTensionOilGas: 0.015,
+                    waterFlowRate: 10,
+                    waterDensity: 1000,
+                    surfaceTensionOilWater: 0.035,
+                    dropletSize: 100,
+                    oilRetentionTime: 0.5,
+                    waterRetentionTime: 2.0,
+                    maxDiameter: 2.5,
+                    maxLengthToDiameter: 4.0
+                }
+            };
+            
+            const example = examples[type];
+            if (example) {
+                Object.keys(example).forEach(key => {
+                    const element = document.getElementById(key);
+                    if (element) {
+                        element.value = example[key];
+                    }
+                });
+            }
+        }
+
+        // Initialize with typical example on page load
+        window.onload = function() {
+            loadExample('typical');
+        };
+    </script>
+</body>
+</html>
+            

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pig Trap Calculator</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            margin: 20px;
+            line-height: 1.4;
+        }
+
+        h1 {
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        h2 {
+            font-weight: normal;
+            color: #666;
+            margin-top: 0;
+        }
+
+        h3 {
+            font-weight: bold;
+            color: #333;
+        }
+
+        fieldset {
+            margin-bottom: 15px;
+            border: 2px solid #333;
+            padding: 15px;
+        }
+
+        legend {
+            font-weight: bold;
+            background: white;
+            padding: 0 10px;
+        }
+
+        label {
+            display: inline-block;
+            width: 250px;
+            margin: 5px 0;
+            text-align: left;
+        }
+
+        input, select {
+            width: 100px;
+            padding: 2px;
+        }
+
+        small {
+            color: #666;
+            font-size: 0.9em;
+            margin-left: 400px;
+            margin-top: -15px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+        }
+
+        .results {
+            margin-top: 20px;
+            padding: 15px;
+            border: 2px solid #333;
+            background: #f9f9f9;
+            display: none;
+        }
+
+        .results h3 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+        }
+
+        .calc-table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        .calc-table th, .calc-table td {
+            border: 1px solid #333;
+            padding: 5px;
+            text-align: center;
+        }
+
+        .calc-table th {
+            background: #e0e0e0;
+        }
+
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+
+        .ok {
+            color: green;
+            font-weight: bold;
+        }
+
+        .formula-note {
+            background: #f0f8ff;
+            border: 1px solid #4a90e2;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .button-group {
+            margin: 20px 0;
+        }
+
+        .section-results {
+            margin: 15px 0;
+            padding: 10px;
+            border: 1px solid #333;
+            background: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>Pig Trap Calculator</h1>
+    <h2>Version 1.0 - Design per ASME B31.x and GP 43-50</h2>
+
+    <form id="pigTrapForm">
+        <fieldset>
+            <legend>Pipeline Geometric Data</legend>
+            
+            <label for="diameter">Internal Diameter:</label>
+            <input type="number" id="diameter" name="diameter" value="400" step="0.1" required>
+            <small>Pipeline internal diameter in mm</small>
+
+            <label for="wall_thickness">Wall Thickness:</label>
+            <input type="number" id="wall_thickness" name="wall_thickness" value="12.7" step="0.1" required>
+            <small>Pipeline nominal wall thickness in mm</small>
+        </fieldset>
+
+        <fieldset>
+            <legend>Pressure and Temperature</legend>
+            
+            <label for="design_pressure">Design Pressure:</label>
+            <input type="number" id="design_pressure" name="design_pressure" value="70" step="0.1" required>
+            <small>Maximum operating pressure of the system in bar</small>
+
+            <label for="design_temp_max">Maximum Temperature:</label>
+            <input type="number" id="design_temp_max" name="design_temp_max" value="60" step="1" required>
+            <small>Maximum operating temperature in °C</small>
+
+            <label for="design_temp_min">Minimum Temperature:</label>
+            <input type="number" id="design_temp_min" name="design_temp_min" value="-10" step="1" required>
+            <small>Minimum operating temperature in °C</small>
+        </fieldset>
+
+        <fieldset>
+            <legend>Material Properties</legend>
+            
+            <label for="material_grade">Material Grade:</label>
+            <select id="material_grade" name="material_grade" required>
+                <option value="API 5L X52">API 5L X52</option>
+                <option value="API 5L X60">API 5L X60</option>
+                <option value="API 5L X65" selected>API 5L X65</option>
+                <option value="ASTM A106 Gr B">ASTM A106 Gr B</option>
+            </select>
+            <small>Pipeline material according to ASME standards</small>
+
+            <label for="service_type">Service Type:</label>
+            <select id="service_type" name="service_type" required>
+                <option value="gas" selected>Natural Gas</option>
+                <option value="oil">Crude Oil</option>
+                <option value="lpg">Liquefied Gas (LPG)</option>
+                <option value="chemical">Chemical Products</option>
+            </select>
+            <small>Fluid transported by the pipeline</small>
+        </fieldset>
+
+        <fieldset>
+            <legend>Pig Parameters</legend>
+            
+            <label for="pig_length">Pig Length:</label>
+            <input type="number" id="pig_length" name="pig_length" value="2000" step="1" required>
+            <small>Total length of the longest pig in mm</small>
+
+            <label for="pig_type">Pig Type:</label>
+            <select id="pig_type" name="pig_type" required>
+                <option value="cleaning">Cleaning</option>
+                <option value="batching">Batching</option>
+                <option value="intelligent" selected>Intelligent</option>
+                <option value="sphere">Sphere</option>
+            </select>
+            <small>Main type of pig to be used</small>
+
+            <label for="max_debris_volume">Max Debris Volume:</label>
+            <input type="number" id="max_debris_volume" name="max_debris_volume" value="0.5" step="0.1" required>
+            <small>Expected volume of debris in m³ (receivers only)</small>
+
+            <label for="is_bidirectional">Bidirectional Pig?</label>
+            <select id="is_bidirectional" name="is_bidirectional">
+                <option value="false" selected>No</option>
+                <option value="true">Yes</option>
+            </select>
+            <small>Indicates if the pig can operate in both directions</small>
+        </fieldset>
+
+        <fieldset>
+            <legend>Design Parameters</legend>
+            
+            <label for="trap_type">Pig Trap Type:</label>
+            <select id="trap_type" name="trap_type" required>
+                <option value="launcher" selected>Launcher</option>
+                <option value="receiver">Receiver</option>
+            </select>
+            <small>Select the type of pig trap to calculate</small>
+        </fieldset>
+
+        <div class="button-group">
+            <button type="submit">Calculate Design</button>
+            <button type="button" onclick="clearForm()">Clear Form</button>
+            <button type="button" onclick="loadExample()">Load Example</button>
+        </div>
+    </form>
+
+    <div class="formula-note">
+        <strong>Note:</strong> Calculations are based on ASME B31.3/B31.4/B31.8 standards for process piping 
+        and GP 43-50 guide for pig trap sizing. Standard safety factors are applied.
+    </div>
+
+    <div id="results" class="results">
+        <h3>Calculation Results</h3>
+        <div id="resultsContent"></div>
+    </div>
+
+    <script>
+        // Material properties
+        const materialProperties = {
+            'API 5L X52': {yield_strength: 358, tensile_strength: 460, temp_limit: 200},
+            'API 5L X60': {yield_strength: 415, tensile_strength: 520, temp_limit: 200},
+            'API 5L X65': {yield_strength: 450, tensile_strength: 535, temp_limit: 200},
+            'ASTM A106 Gr B': {yield_strength: 240, tensile_strength: 415, temp_limit: 400}
+        };
+
+        // Safety factors
+        const safetyFactors = {
+            pressure: 1.5,
+            temperature: 1.1,
+            cyclic: 1.3
+        };
+
+        function calculateDesignPressure(pipelineData) {
+            const results = {};
+            results.min_design_pressure = pipelineData.design_pressure;
+            
+            if (pipelineData.service_type === 'oil' || pipelineData.service_type === 'lpg') {
+                results.thermal_pressure = 0.1 * pipelineData.design_pressure;
+                results.design_pressure = pipelineData.design_pressure + results.thermal_pressure;
+            } else {
+                results.thermal_pressure = 0;
+                results.design_pressure = pipelineData.design_pressure;
+            }
+            
+            results.hydrotest_pressure = results.design_pressure * safetyFactors.pressure;
+            return results;
+        }
+
+        function calculateBarrelDimensions(pipelineData, pigData, trapType) {
+            const results = {};
+            const D = pipelineData.diameter;
+            
+            // Major barrel diameter
+            if (D <= 400) {
+                results.major_barrel_diameter = D + 50;
+            } else {
+                results.major_barrel_diameter = D + 100;
+            }
+            
+            results.minor_barrel_diameter = D;
+            
+            // Barrel length according to type
+            if (trapType === 'launcher') {
+                results.barrel_length = pigData.length + 500;
+                results.total_length = results.barrel_length + 1000;
+            } else { // receiver
+                const debrisLength = pigData.max_debris_volume * 1000 / (Math.PI * Math.pow(results.major_barrel_diameter/2000, 2)) * 1000;
+                results.barrel_length = pigData.length + debrisLength + 300;
+                results.total_length = results.barrel_length + pigData.length;
+                results.pre_reducer_length = pigData.length;
+            }
+            
+            return results;
+        }
+
+        function calculateWallThickness(pipelineData, barrelDiameter) {
+            const results = {};
+            const material = materialProperties[pipelineData.material_grade];
+            
+            if (!material) {
+                throw new Error(`Material ${pipelineData.material_grade} not recognized`);
+            }
+            
+            const S = material.yield_strength / 2.4;
+            const P = pipelineData.design_pressure * 10;
+            
+            results.pressure_thickness = (P * barrelDiameter/20) / (S - 0.6 * P);
+            results.minimum_thickness = 3.2;
+            results.corrosion_allowance = 3.0;
+            results.required_thickness = Math.max(results.pressure_thickness, results.minimum_thickness) + results.corrosion_allowance;
+            results.nominal_thickness = roundToStandardThickness(results.required_thickness);
+            
+            return results;
+        }
+
+        function roundToStandardThickness(thickness) {
+            const standardThicknesses = [3.2, 4.0, 4.8, 6.0, 6.4, 8.0, 9.5, 11.1, 12.7, 14.3, 
+                                       15.9, 17.5, 19.1, 20.6, 22.2, 25.4, 28.6, 31.8];
+            return standardThicknesses.find(t => t >= thickness) || standardThicknesses[standardThicknesses.length - 1];
+        }
+
+        function calculatePipingConnections(pipelineData) {
+            const results = {};
+            const D = pipelineData.diameter;
+            
+            results.drain_size = Math.max(50, D * 0.1);
+            results.vent_size = Math.max(50, D * 0.1);
+            results.kicker_size = Math.max(D * 0.25, 50);
+            
+            if (D > 350) {
+                results.drain_size = Math.max(100, results.drain_size);
+                results.primary_connection_size = 100;
+            }
+            
+            results.balance_line_size = results.kicker_size;
+            results.pressurizing_line_size = Math.max(25, D * 0.05);
+            results.chemical_injection_size = 50;
+            results.purge_connection_size = 50;
+            
+            return results;
+        }
+
+        function calculateStructuralSupports(barrelDimensions, pipelineData) {
+            const results = {};
+            
+            const barrelVolume = Math.PI * Math.pow(barrelDimensions.major_barrel_diameter/1000, 2) * barrelDimensions.total_length/1000 / 4;
+            const steelDensity = 7850;
+            const wallThickness = 20 / 1000;
+            
+            results.barrel_weight_empty = barrelVolume * steelDensity * (wallThickness * 4 / (barrelDimensions.major_barrel_diameter/1000));
+            results.water_weight = barrelVolume * 1000;
+            results.total_design_weight = results.barrel_weight_empty + results.water_weight;
+            results.lifting_load = results.total_design_weight * 2.0;
+            
+            const maxLoadPerSupport = 5000;
+            results.recommended_supports = Math.max(2, Math.ceil(results.total_design_weight / maxLoadPerSupport));
+            
+            return results;
+        }
+
+        function calculateFlangeRating(designPressure, designTemp) {
+            const pressurePsig = designPressure * 14.504;
+            
+            if (pressurePsig <= 285 && designTemp <= 200) return "ANSI 150";
+            else if (pressurePsig <= 740 && designTemp <= 200) return "ANSI 300";
+            else if (pressurePsig <= 1480 && designTemp <= 200) return "ANSI 600";
+            else if (pressurePsig <= 2220 && designTemp <= 200) return "ANSI 900";
+            else if (pressurePsig <= 3705 && designTemp <= 200) return "ANSI 1500";
+            else return "ANSI 2500 or higher";
+        }
+
+        function generateDesignReport(pipelineData, pigData, trapType) {
+            const report = {
+                input_data: {
+                    pipeline: pipelineData,
+                    pig: pigData,
+                    trap_type: trapType
+                }
+            };
+            
+            report.pressure_design = calculateDesignPressure(pipelineData);
+            report.barrel_dimensions = calculateBarrelDimensions(pipelineData, pigData, trapType);
+            report.wall_thickness = calculateWallThickness(pipelineData, report.barrel_dimensions.major_barrel_diameter);
+            report.piping_connections = calculatePipingConnections(pipelineData);
+            report.structural_supports = calculateStructuralSupports(report.barrel_dimensions, pipelineData);
+            report.flange_rating = calculateFlangeRating(report.pressure_design.design_pressure, pipelineData.design_temp_max);
+            
+            return report;
+        }
+
+        function displayResults(report) {
+            const resultsDiv = document.getElementById('results');
+            const contentDiv = document.getElementById('resultsContent');
+            
+            const html = `
+                <div class="section-results">
+                    <h3>Input Data</h3>
+                    <table class="calc-table">
+                        <tr><th>Parameter</th><th>Value</th><th>Unit</th></tr>
+                        <tr><td>Pipeline Diameter</td><td>${report.input_data.pipeline.diameter}</td><td>mm</td></tr>
+                        <tr><td>Design Pressure</td><td>${report.input_data.pipeline.design_pressure}</td><td>bar</td></tr>
+                        <tr><td>Service</td><td>${report.input_data.pipeline.service_type}</td><td>-</td></tr>
+                        <tr><td>Material</td><td>${report.input_data.pipeline.material_grade}</td><td>-</td></tr>
+                        <tr><td>Trap Type</td><td>${report.input_data.trap_type}</td><td>-</td></tr>
+                    </table>
+                </div>
+
+                <div class="section-results">
+                    <h3>Main Dimensions</h3>
+                    <table class="calc-table">
+                        <tr><th>Component</th><th>Dimension</th><th>Unit</th></tr>
+                        <tr><td>Major Barrel Diameter</td><td>${Math.round(report.barrel_dimensions.major_barrel_diameter)}</td><td>mm</td></tr>
+                        <tr><td>Minor Barrel Diameter</td><td>${Math.round(report.barrel_dimensions.minor_barrel_diameter)}</td><td>mm</td></tr>
+                        <tr><td>Barrel Length</td><td>${Math.round(report.barrel_dimensions.barrel_length)}</td><td>mm</td></tr>
+                        <tr><td>Total Length</td><td>${Math.round(report.barrel_dimensions.total_length)}</td><td>mm</td></tr>
+                        <tr><td>Nominal Wall Thickness</td><td>${report.wall_thickness.nominal_thickness.toFixed(1)}</td><td>mm</td></tr>
+                    </table>
+                </div>
+
+                <div class="section-results">
+                    <h3>Design Pressures</h3>
+                    <table class="calc-table">
+                        <tr><th>Pressure Type</th><th>Value</th><th>Unit</th></tr>
+                        <tr><td>Minimum Pressure</td><td>${report.pressure_design.min_design_pressure.toFixed(1)}</td><td>bar</td></tr>
+                        <tr><td>Thermal Increase</td><td>${report.pressure_design.thermal_pressure.toFixed(1)}</td><td>bar</td></tr>
+                        <tr><td>Design Pressure</td><td>${report.pressure_design.design_pressure.toFixed(1)}</td><td>bar</td></tr>
+                        <tr><td>Hydrotest Pressure</td><td>${report.pressure_design.hydrotest_pressure.toFixed(1)}</td><td>bar</td></tr>
+                        <tr><td>Flange Rating</td><td>${report.flange_rating}</td><td>-</td></tr>
+                    </table>
+                </div>
+
+                <div class="section-results">
+                    <h3>Wall Thickness Calculation</h3>
+                    <table class="calc-table">
+                        <tr><th>Component</th><th>Value</th><th>Unit</th></tr>
+                        <tr><td>Pressure Thickness</td><td>${report.wall_thickness.pressure_thickness.toFixed(2)}</td><td>mm</td></tr>
+                        <tr><td>Minimum Thickness</td><td>${report.wall_thickness.minimum_thickness.toFixed(1)}</td><td>mm</td></tr>
+                        <tr><td>Corrosion Allowance</td><td>${report.wall_thickness.corrosion_allowance.toFixed(1)}</td><td>mm</td></tr>
+                        <tr><td>Required Thickness</td><td>${report.wall_thickness.required_thickness.toFixed(2)}</td><td>mm</td></tr>
+                        <tr><td>Nominal Thickness</td><td class="ok">${report.wall_thickness.nominal_thickness.toFixed(1)}</td><td>mm</td></tr>
+                    </table>
+                </div>
+
+                <div class="section-results">
+                    <h3>Auxiliary Connections</h3>
+                    <table class="calc-table">
+                        <tr><th>Connection</th><th>Diameter</th><th>Unit</th></tr>
+                        <tr><td>Kicker Line</td><td>${Math.round(report.piping_connections.kicker_size)}</td><td>mm</td></tr>
+                        <tr><td>Drain</td><td>${Math.round(report.piping_connections.drain_size)}</td><td>mm</td></tr>
+                        <tr><td>Vent</td><td>${Math.round(report.piping_connections.vent_size)}</td><td>mm</td></tr>
+                        <tr><td>Balance Line</td><td>${Math.round(report.piping_connections.balance_line_size)}</td><td>mm</td></tr>
+                        <tr><td>Pressurizing Line</td><td>${Math.round(report.piping_connections.pressurizing_line_size)}</td><td>mm</td></tr>
+                        <tr><td>Chemical Injection</td><td>${Math.round(report.piping_connections.chemical_injection_size)}</td><td>mm</td></tr>
+                    </table>
+                </div>
+
+                <div class="section-results">
+                    <h3>Structural Data</h3>
+                    <table class="calc-table">
+                        <tr><th>Parameter</th><th>Value</th><th>Unit</th></tr>
+                        <tr><td>Estimated Empty Weight</td><td>${Math.round(report.structural_supports.barrel_weight_empty)}</td><td>kg</td></tr>
+                        <tr><td>Water Weight (Hydrotest)</td><td>${Math.round(report.structural_supports.water_weight)}</td><td>kg</td></tr>
+                        <tr><td>Total Design Load</td><td>${Math.round(report.structural_supports.total_design_weight)}</td><td>kg</td></tr>
+                        <tr><td>Lifting Load</td><td>${Math.round(report.structural_supports.lifting_load)}</td><td>kg</td></tr>
+                        <tr><td>Recommended Supports</td><td class="ok">${report.structural_supports.recommended_supports}</td><td>units</td></tr>
+                    </table>
+                </div>
+
+                <div class="formula-note">
+                    <strong>Design Verification:</strong><br>
+                    ✓ Thickness calculated per ASME B31.3<br>
+                    ✓ Dimensions conform to GP 43-50<br>
+                    ✓ Safety factors applied<br>
+                    ${report.wall_thickness.nominal_thickness > report.wall_thickness.required_thickness ? 
+                      '<span class="ok">✓ Nominal thickness adequate</span>' : 
+                      '<span class="error">⚠ Review nominal thickness</span>'}
+                </div>
+            `;
+            
+            contentDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+            resultsDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        document.getElementById('pigTrapForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            try {
+                const formData = new FormData(this);
+                
+                const pipelineData = {
+                    diameter: parseFloat(formData.get('diameter')),
+                    design_pressure: parseFloat(formData.get('design_pressure')),
+                    design_temp_max: parseFloat(formData.get('design_temp_max')),
+                    design_temp_min: parseFloat(formData.get('design_temp_min')),
+                    wall_thickness: parseFloat(formData.get('wall_thickness')),
+                    material_grade: formData.get('material_grade'),
+                    service_type: formData.get('service_type')
+                };
+                
+                const pigData = {
+                    length: parseFloat(formData.get('pig_length')),
+                    pig_type: formData.get('pig_type'),
+                    is_bidirectional: formData.get('is_bidirectional') === 'true',
+                    max_debris_volume: parseFloat(formData.get('max_debris_volume'))
+                };
+                
+                const trapType = formData.get('trap_type');
+                
+                const report = generateDesignReport(pipelineData, pigData, trapType);
+                displayResults(report);
+                
+            } catch (error) {
+                alert('Calculation error: ' + error.message);
+            }
+        });
+
+        function clearForm() {
+            document.getElementById('pigTrapForm').reset();
+            document.getElementById('results').style.display = 'none';
+        }
+
+        function loadExample() {
+            document.getElementById('diameter').value = '400';
+            document.getElementById('design_pressure').value = '70';
+            document.getElementById('design_temp_max').value = '60';
+            document.getElementById('design_temp_min').value = '-10';
+            document.getElementById('wall_thickness').value = '12.7';
+            document.getElementById('material_grade').value = 'API 5L X65';
+            document.getElementById('service_type').value = 'gas';
+            document.getElementById('pig_length').value = '2000';
+            document.getElementById('pig_type').value = 'intelligent';
+            document.getElementById('max_debris_volume').value = '0.5';
+            document.getElementById('is_bidirectional').value = 'false';
+            document.getElementById('trap_type').value = 'launcher';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UL 58/142 Fuel Tank Design Calculator</title>
+    <style>
+        body { 
+            font-family: Arial, Helvetica, sans-serif; 
+            margin: 20px; 
+            line-height: 1.4; 
+        }
+        
+        h1 { 
+            font-size: 1.5em;
+            font-weight: bold; 
+            text-transform: uppercase;
+            margin: 0 0 20px 0; 
+        }
+        
+        h2 { 
+            font-size: 1.2em;
+            font-weight: normal; 
+            margin: 20px 0 10px 0; 
+        }
+        
+        h3 { 
+            font-weight: bold; 
+            color: #333;
+            margin-top: 0;
+            border-bottom: 1px solid #333;
+        }
+        
+        fieldset {
+            margin-bottom: 15px;
+            border: 2px solid #333;
+            padding: 15px;
+        }
+        
+        legend {
+            font-weight: bold;
+            background: white;
+            padding: 0 10px;
+        }
+        
+        label { 
+            display: inline-block; 
+            width: 250px;
+            margin: 5px 0; 
+            font-weight: normal; 
+            text-align: left;
+        }
+        
+        input, select { 
+            width: 100px; 
+            padding: 2px; 
+        }
+        
+        input[type="checkbox"] { 
+            width: auto; 
+        }
+        
+        small { 
+            display: block; 
+            color: #666; 
+            font-size: 0.9em; 
+            margin-left: 400px;
+            margin-top: -15px; 
+            margin-bottom: 10px; 
+        }
+        
+        button { 
+            padding: 10px 20px; 
+            margin: 5px; 
+            cursor: pointer; 
+        }
+        
+        .results { 
+            margin-top: 20px;
+            padding: 15px;
+            border: 2px solid #333;
+            background: #f9f9f9;
+        }
+        
+        .calc-table { 
+            border-collapse: collapse; 
+            width: 100%; 
+            margin: 10px 0; 
+        }
+        
+        .calc-table th, .calc-table td { 
+            border: 1px solid #333; 
+            padding: 5px; 
+            text-align: center; 
+        }
+        
+        .calc-table th { 
+            background: #e0e0e0; 
+        }
+        
+        .hidden { display: none; }
+        .underground-only, .aboveground-only { display: none; }
+        .error { color: red; font-weight: bold; }
+        .ok { color: green; font-weight: bold; }
+        .status-pass { color: green; font-weight: bold; }
+        .status-fail { color: red; font-weight: bold; }
+        
+        .formula-note {
+            background: #f0f8ff;
+            border: 1px solid #4a90e2;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .button-area {
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>UL 58/142 FUEL TANK DESIGN CALCULATOR</h1>
+    <p style="color: #666; font-size: 0.9em;">Engineering Tool - Version 2.1</p>
+    
+    <form id="tankForm">
+        <fieldset>
+            <legend>1.1 GENERAL INFORMATION</legend>
+            
+            <label for="tank_id">Tank ID:</label>
+            <input type="text" id="tank_id" name="tank_id" required>
+            <small>Tank identification (e.g., TK-20x12)</small>
+            
+            <label for="tank_type">Tank Type:</label>
+            <select id="tank_type" name="tank_type" required onchange="toggleSections()">
+                <option value="">Select...</option>
+                <option value="UL58_UNDERGROUND">UL 58 - Underground</option>
+                <option value="UL142_ABOVEGROUND">UL 142 - Aboveground</option>
+            </select>
+            <small>Tank installation type</small>
+            
+            <label for="fuel_type">Fuel Type:</label>
+            <select id="fuel_type" name="fuel_type" required>
+                <option value="">Select...</option>
+                <option value="GASOLINE">Gasoline</option>
+                <option value="DIESEL">Diesel</option>
+                <option value="JET_FUEL">Jet Fuel</option>
+                <option value="KEROSENE">Kerosene</option>
+                <option value="FUEL_OIL">Fuel Oil</option>
+                <option value="ETHANOL_BLEND">Ethanol Blend</option>
+            </select>
+            <small>Type of fuel to be stored</small>
+        </fieldset>
+        
+        <fieldset>
+            <legend>1.2 TANK DIMENSIONS</legend>
+            
+            <label for="diameter">Diameter (m):</label>
+            <input type="number" id="diameter" name="diameter" step="0.1" min="0.5" max="30" required onchange="calculateCapacity()">
+            <small>Tank diameter in meters</small>
+            
+            <label for="length">Length (m):</label>
+            <input type="number" id="length" name="length" step="0.1" min="1" max="30" onchange="calculateCapacity()">
+            <small>For horizontal tanks (leave empty for vertical)</small>
+            
+            <label for="height">Height (m):</label>
+            <input type="number" id="height" name="height" step="0.1" min="1" max="30" onchange="calculateCapacity()">
+            <small>For vertical tanks (leave empty for horizontal)</small>
+            
+            <label for="capacity">Nominal capacity (L):</label>
+            <input type="number" id="capacity" name="capacity" step="1" min="1" readonly>
+            <small>Tank capacity in liters. Calculated automatically from dimensions</small>
+        </fieldset>
+        
+        <fieldset>
+            <legend>1.3 FUEL PROPERTIES</legend>
+            
+            <label for="specific_gravity">Specific Gravity:</label>
+            <input type="number" id="specific_gravity" name="specific_gravity" step="0.01" min="0.5" max="1.2" value="0.75">
+            <small>Relative density to water (gasoline: 0.75, diesel: 0.85)</small>
+            
+            <label for="flash_point">Flash Point (°C):</label>
+            <input type="number" id="flash_point" name="flash_point" step="1" value="-40">
+            <small>Fuel flash point temperature</small>
+            
+            <label for="operating_temp_max">Max Operating Temp (°C):</label>
+            <input type="number" id="operating_temp_max" name="operating_temp_max" step="1" value="40">
+            <small>Maximum expected ambient temperature</small>
+            
+            <label for="operating_temp_min">Min Operating Temp (°C):</label>
+            <input type="number" id="operating_temp_min" name="operating_temp_min" step="1" value="-20">
+            <small>Minimum expected ambient temperature</small>
+        </fieldset>
+        
+        <fieldset>
+            <legend>1.4 MATERIAL PROPERTIES</legend>
+            
+            <label for="material_grade">Material Grade:</label>
+            <select id="material_grade" name="material_grade">
+                <option value="ASTM_A36">ASTM A36</option>
+                <option value="ASTM_A572">ASTM A572</option>
+                <option value="ASTM_A516_GR70">ASTM A516 Gr 70</option>
+            </select>
+            <small>Steel grade specification</small>
+            
+            <label for="yield_stress">Yield Stress (MPa):</label>
+            <input type="number" id="yield_stress" name="yield_stress" step="1" value="250">
+            <small>Material yield strength</small>
+            
+            <label for="tensile_stress">Tensile Stress (MPa):</label>
+            <input type="number" id="tensile_stress" name="tensile_stress" step="1" value="400">
+            <small>Ultimate tensile strength</small>
+        </fieldset>
+        
+        <fieldset class="underground-only">
+            <legend>1.5 UNDERGROUND CONDITIONS (UL 58)</legend>
+            
+            <label for="burial_depth">Burial Depth (m):</label>
+            <input type="number" id="burial_depth" name="burial_depth" step="0.1" value="0.6">
+            <small>Minimum depth from surface to tank top</small>
+            
+            <label for="soil_density">Soil Density (kg/m³):</label>
+            <input type="number" id="soil_density" name="soil_density" step="10" value="1800">
+            <small>Compacted backfill soil density</small>
+            
+            <label for="ground_water_level">Ground Water Level (m):</label>
+            <input type="number" id="ground_water_level" name="ground_water_level" step="0.1">
+            <small>Depth from surface (leave empty if not applicable)</small>
+            
+            <label for="traffic_load">
+                <input type="checkbox" id="traffic_load" name="traffic_load">
+                Traffic Loads Expected
+            </label>
+            <small>Check if tank will be under traffic areas</small>
+            
+            <label for="cathodic_protection">
+                <input type="checkbox" id="cathodic_protection" name="cathodic_protection" checked>
+                Cathodic Protection System
+            </label>
+            <small>Corrosion protection system</small>
+            
+            <label for="coating_type">Coating Type:</label>
+            <select id="coating_type" name="coating_type">
+                <option value="Polyurethane">Polyurethane</option>
+                <option value="FRP">Fiberglass (FRP)</option>
+                <option value="Epoxy">Epoxy</option>
+            </select>
+            <small>Protective coating material</small>
+            
+            <label for="coating_thickness">Coating Thickness (mm):</label>
+            <input type="number" id="coating_thickness" name="coating_thickness" step="0.1" value="2.5">
+            <small>Protective coating thickness</small>
+        </fieldset>
+        
+        <fieldset class="aboveground-only">
+            <legend>1.5 ENVIRONMENTAL CONDITIONS (UL 142)</legend>
+            
+            <label for="wind_speed">Wind Speed (m/s):</label>
+            <input type="number" id="wind_speed" name="wind_speed" step="1" value="45">
+            <small>Maximum design wind velocity</small>
+            
+            <label for="seismic_factor">Seismic Factor:</label>
+            <input type="number" id="seismic_factor" name="seismic_factor" step="0.1" value="1.0">
+            <small>Local seismic amplification factor</small>
+        </fieldset>
+        
+        <fieldset>
+            <legend>1.6 ACCESSORIES AND SYSTEMS</legend>
+            
+            <label for="double_wall">
+                <input type="checkbox" id="double_wall" name="double_wall">
+                Double Wall Construction
+            </label>
+            <small>Double wall tank system</small>
+            
+            <label for="manholes_required">Number of Manholes:</label>
+            <input type="number" id="manholes_required" name="manholes_required" min="1" max="5" value="1">
+            <small>Required manhole access points</small>
+            
+            <label for="venting_required">
+                <input type="checkbox" id="venting_required" name="venting_required" checked>
+                Venting System Required
+            </label>
+            <small>Pressure relief and venting system</small>
+            
+            <label for="leak_detection">
+                <input type="checkbox" id="leak_detection" name="leak_detection" checked>
+                Leak Detection System
+            </label>
+            <small>Leak monitoring and detection system</small>
+        </fieldset>
+        
+        <div class="button-area">
+            <button type="button" onclick="calculateTank()">Calculate Tank Design</button>
+            <button type="button" onclick="clearForm()">Clear Form</button>
+            <button type="button" onclick="loadExample()">Load Example Data</button>
+        </div>
+    </form>
+    
+    <div id="results" class="results hidden">
+        <h2>CALCULATION RESULTS</h2>
+        
+        <h3>PROJECT INFORMATION</h3>
+        <table class="calc-table" id="project_info_table">
+            <tr><th>Tank ID:</th><td id="result_tank_id"></td></tr>
+            <tr><th>Tank Type:</th><td id="result_tank_type"></td></tr>
+            <tr><th>Fuel Type:</th><td id="result_fuel_type"></td></tr>
+            <tr><th>Diameter:</th><td id="result_diameter"></td></tr>
+            <tr><th>Height/Length:</th><td id="result_height_length"></td></tr>
+            <tr><th>Capacity:</th><td id="result_capacity"></td></tr>
+            <tr><th>Specific Gravity:</th><td id="result_specific_gravity"></td></tr>
+            <tr><th>Material:</th><td id="result_material"></td></tr>
+        </table>
+        
+        <h3>PRESSURE ANALYSIS</h3>
+        <table class="calc-table" id="pressure_table">
+            <tbody id="pressure_body"></tbody>
+        </table>
+        
+        <h3>WALL THICKNESS DESIGN</h3>
+        <table class="calc-table" id="thickness_table">
+            <tr><th>Component</th><th>UL Minimum (mm)</th><th>Pressure Required (mm)</th><th>Final Thickness (mm)</th></tr>
+            <tbody id="thickness_body"></tbody>
+        </table>
+        
+        <h3>VENTING REQUIREMENTS</h3>
+        <table class="calc-table" id="venting_table">
+            <tr><th>Venting Type</th><th>Required Area (cm²)</th><th>Required Area (sq in)</th><th>Recommended Size</th></tr>
+            <tbody id="venting_body"></tbody>
+        </table>
+        
+        <h3>FOUNDATION DESIGN</h3>
+        <div id="foundation_results"></div>
+        
+        <h3>COMPLIANCE VERIFICATION</h3>
+        <table class="calc-table" id="compliance_table">
+            <tr><th>Requirement</th><th>Status</th><th>Notes</th></tr>
+            <tbody id="compliance_body"></tbody>
+        </table>
+        
+        <h3 id="overall_status"></h3>
+        
+        <h3>APPLICABLE CODES AND STANDARDS</h3>
+        <ul id="codes_list"></ul>
+        
+        <h3>RECOMMENDATIONS</h3>
+        <ul id="recommendations_list"></ul>
+        
+        <div class="formula-note">
+            <strong>Note:</strong> All calculations follow UL 58/142 standards and ASME design principles. Verify local code requirements and consult with qualified engineers before implementation.
+        </div>
+    </div>
+
+    <script>
+        function toggleSections() {
+            const tankType = document.getElementById('tank_type').value;
+            const undergroundSections = document.querySelectorAll('.underground-only');
+            const abovegroundSections = document.querySelectorAll('.aboveground-only');
+            
+            if (tankType === 'UL58_UNDERGROUND') {
+                undergroundSections.forEach(el => el.style.display = 'block');
+                abovegroundSections.forEach(el => el.style.display = 'none');
+            } else if (tankType === 'UL142_ABOVEGROUND') {
+                undergroundSections.forEach(el => el.style.display = 'none');
+                abovegroundSections.forEach(el => el.style.display = 'block');
+            } else {
+                undergroundSections.forEach(el => el.style.display = 'none');
+                abovegroundSections.forEach(el => el.style.display = 'none');
+            }
+        }
+        
+        function calculateCapacity() {
+            const diameter = parseFloat(document.getElementById('diameter').value) || 0;
+            const length = parseFloat(document.getElementById('length').value) || 0;
+            const height = parseFloat(document.getElementById('height').value) || 0;
+            
+            let volume = 0;
+            if (height > 0 && length === 0) {
+                // Vertical tank
+                volume = Math.PI * Math.pow(diameter/2, 2) * height;
+            } else if (length > 0 && height === 0) {
+                // Horizontal tank
+                volume = Math.PI * Math.pow(diameter/2, 2) * length;
+            }
+            
+            const capacityLiters = volume * 1000;
+            document.getElementById('capacity').value = Math.round(capacityLiters);
+        }
+        
+        class ULTankCalculator {
+            constructor(params) {
+                this.params = params;
+                this.STEEL_DENSITY = 7850; // kg/m³
+                this.GRAVITY = 9.81; // m/s²
+                this.ATMOSPHERIC_PRESSURE = 101.325; // kPa
+                this.SAFETY_FACTOR_UL = params.tank_type === 'UL58_UNDERGROUND' ? 4.0 : 2.0;
+            }
+            
+            getULMinimumThickness() {
+                const diameterMm = this.params.diameter * 1000;
+                let shellThickness, headThickness;
+                
+                if (this.params.tank_type === 'UL58_UNDERGROUND') {
+                    if (diameterMm <= 1500) shellThickness = 3.2;
+                    else if (diameterMm <= 2400) shellThickness = 4.8;
+                    else if (diameterMm <= 3000) shellThickness = 6.4;
+                    else if (diameterMm <= 3600) shellThickness = 7.9;
+                    else shellThickness = 9.5;
+                    
+                    headThickness = Math.max(shellThickness, 6.4);
+                } else {
+                    if (diameterMm <= 1200) shellThickness = 4.8;
+                    else if (diameterMm <= 1800) shellThickness = 6.4;
+                    else if (diameterMm <= 2400) shellThickness = 7.9;
+                    else if (diameterMm <= 3000) shellThickness = 9.5;
+                    else shellThickness = 12.7;
+                    
+                    headThickness = Math.max(shellThickness, 6.4);
+                }
+                
+                return {
+                    shell_thickness_mm: shellThickness,
+                    head_thickness_mm: headThickness,
+                    bottom_thickness_mm: shellThickness
+                };
+            }
+            
+            calculateVaporPressure() {
+                const antoineConstants = {
+                    'GASOLINE': {A: 4.05, B: 1203, C: 237},
+                    'DIESEL': {A: 4.12, B: 1690, C: 237},
+                    'JET_FUEL': {A: 4.02, B: 1268, C: 237},
+                    'KEROSENE': {A: 4.07, B: 1530, C: 237},
+                    'FUEL_OIL': {A: 4.18, B: 1890, C: 237},
+                    'ETHANOL_BLEND': {A: 4.05, B: 1203, C: 237}
+                };
+                
+                if (antoineConstants[this.params.fuel_type]) {
+                    const constants = antoineConstants[this.params.fuel_type];
+                    const T = this.params.operating_temp_max;
+                    const logP = constants.A - constants.B / (constants.C + T);
+                    const vaporPressureKPa = Math.pow(10, logP) / 7.5;
+                    return Math.min(vaporPressureKPa, 100);
+                }
+                return 60;
+            }
+            
+            calculatePressureLoads() {
+                if (this.params.tank_type === 'UL58_UNDERGROUND') {
+                    return this.calculateUndergroundLoads();
+                } else {
+                    return this.calculateAbovegroundLoads();
+                }
+            }
+            
+            calculateUndergroundLoads() {
+                const soilPressure = (this.params.soil_density * this.GRAVITY * this.params.burial_depth) / 1000;
+                
+                let hydrostaticPressure = 0;
+                if (this.params.ground_water_level) {
+                    const waterHead = Math.max(0, this.params.ground_water_level - this.params.burial_depth);
+                    hydrostaticPressure = waterHead * this.GRAVITY / 1000;
+                }
+                
+                const trafficPressure = this.params.traffic_load ? 69 : 0;
+                const vaporPressure = this.calculateVaporPressure();
+                const totalExternalPressure = soilPressure + hydrostaticPressure + trafficPressure;
+                const netExternalPressure = totalExternalPressure - vaporPressure;
+                
+                return {
+                    soil_pressure_kPa: Math.round(soilPressure * 100) / 100,
+                    hydrostatic_pressure_kPa: Math.round(hydrostaticPressure * 100) / 100,
+                    traffic_pressure_kPa: Math.round(trafficPressure * 100) / 100,
+                    vapor_pressure_kPa: Math.round(vaporPressure * 100) / 100,
+                    total_external_pressure_kPa: Math.round(totalExternalPressure * 100) / 100,
+                    net_external_pressure_kPa: Math.round(netExternalPressure * 100) / 100,
+                    critical_pressure_case: netExternalPressure > 0 ? 'External' : 'Internal'
+                };
+            }
+            
+            calculateAbovegroundLoads() {
+                const vaporPressure = this.calculateVaporPressure();
+                
+                let windPressure = 0;
+                if (this.params.height) {
+                    const q = 0.613 * Math.pow(this.params.wind_speed, 2) / 1000;
+                    windPressure = q * 0.7;
+                }
+                
+                const designPressureInternal = vaporPressure + 3.5;
+                
+                return {
+                    vapor_pressure_kPa: Math.round(vaporPressure * 100) / 100,
+                    wind_pressure_kPa: Math.round(windPressure * 100) / 100,
+                    design_pressure_internal_kPa: Math.round(designPressureInternal * 100) / 100,
+                    critical_pressure_case: 'Internal'
+                };
+            }
+            
+            calculateWallThickness() {
+                const minThickness = this.getULMinimumThickness();
+                const pressureLoads = this.calculatePressureLoads();
+                const allowableStress = this.params.yield_stress / this.SAFETY_FACTOR_UL;
+                const radius = this.params.diameter / 2 * 1000;
+                
+                let designPressure, tPressure;
+                
+                if (this.params.tank_type === 'UL58_UNDERGROUND') {
+                    designPressure = Math.abs(pressureLoads.net_external_pressure_kPa) / 1000;
+                    if (designPressure > 0) {
+                        tPressure = radius * Math.sqrt(designPressure / (0.3 * allowableStress));
+                    } else {
+                        tPressure = 0;
+                    }
+                } else {
+                    designPressure = pressureLoads.design_pressure_internal_kPa / 1000;
+                    if (designPressure > 0) {
+                        tPressure = (designPressure * radius) / allowableStress;
+                    } else {
+                        tPressure = 0;
+                    }
+                }
+                
+                const tShellRequired = Math.max(minThickness.shell_thickness_mm, tPressure);
+                const tHeadRequired = Math.max(minThickness.head_thickness_mm, tPressure * 1.1);
+                
+                return {
+                    design_pressure_MPa: Math.round(designPressure * 10000) / 10000,
+                    allowable_stress_MPa: Math.round(allowableStress * 10) / 10,
+                    minimum_ul_thickness: minThickness,
+                    calculated_thickness_mm: {
+                        shell_by_pressure: Math.round(tPressure * 100) / 100,
+                        shell_required: Math.round(tShellRequired * 100) / 100,
+                        head_required: Math.round(tHeadRequired * 100) / 100
+                    },
+                    final_thickness_mm: {
+                        shell: this.roundToCommercialThickness(tShellRequired),
+                        head: this.roundToCommercialThickness(tHeadRequired),
+                        bottom: minThickness.bottom_thickness_mm
+                    }
+                };
+            }
+            
+            roundToCommercialThickness(thickness) {
+                const commercialThicknesses = [3.2, 4.8, 6.4, 7.9, 9.5, 11.1, 12.7, 15.9, 19.1, 22.2, 25.4];
+                for (const t of commercialThicknesses) {
+                    if (t >= thickness) return t;
+                }
+                return commercialThicknesses[commercialThicknesses.length - 1];
+            }
+            
+            calculateVentingRequirements() {
+                const capacityGallons = this.params.capacity / 3.785;
+                
+                let normalVentArea;
+                if (capacityGallons <= 500) normalVentArea = 1.5;
+                else if (capacityGallons <= 1000) normalVentArea = 2.0;
+                else if (capacityGallons <= 2000) normalVentArea = 3.0;
+                else if (capacityGallons <= 5000) normalVentArea = 5.0;
+                else normalVentArea = 0.05 * Math.sqrt(capacityGallons);
+                
+                let wettedArea;
+                if (this.params.height) {
+                    wettedArea = Math.PI * this.params.diameter * this.params.height;
+                } else {
+                    wettedArea = Math.PI * this.params.diameter * this.params.length;
+                }
+                
+                const emergencyVentAreaSqft = 1.107 * Math.pow(wettedArea * 10.764, 0.82) / 10.764;
+                const emergencyVentAreaSqin = emergencyVentAreaSqft * 144;
+                
+                return {
+                    normal_venting: {
+                        required_area_sq_inch: Math.round(normalVentArea * 100) / 100,
+                        required_area_cm2: Math.round(normalVentArea * 6.45 * 10) / 10,
+                        recommended_size_inch: this.selectVentSize(normalVentArea)
+                    },
+                    emergency_venting: {
+                        wetted_surface_area_m2: Math.round(wettedArea * 10) / 10,
+                        required_area_sq_inch: Math.round(emergencyVentAreaSqin * 10) / 10,
+                        required_area_cm2: Math.round(emergencyVentAreaSqin * 6.45 * 10) / 10
+                    }
+                };
+            }
+            
+            selectVentSize(requiredArea) {
+                const standardSizes = {
+                    '1"': 0.79, '1.25"': 1.23, '1.5"': 1.77, '2"': 3.14,
+                    '2.5"': 4.91, '3"': 7.07, '4"': 12.57
+                };
+                
+                for (const [size, area] of Object.entries(standardSizes)) {
+                    if (area >= requiredArea) return size;
+                }
+                return '4"+';
+            }
+            
+            calculateFoundationDesign() {
+                if (this.params.tank_type === 'UL58_UNDERGROUND') {
+                    return this.designUndergroundFoundation();
+                } else {
+                    return this.designAbovegroundFoundation();
+                }
+            }
+            
+            designUndergroundFoundation() {
+                const excavationWidth = this.params.diameter + 0.6;
+                const excavationLength = this.params.length + 0.6;
+                const excavationDepth = this.params.diameter + this.params.burial_depth + 0.3;
+                
+                const sandBedThickness = 0.15;
+                const sandVolume = excavationWidth * excavationLength * sandBedThickness;
+                
+                const tankVolume = Math.PI * Math.pow(this.params.diameter/2, 2) * this.params.length;
+                const backfillVolume = (excavationWidth * excavationLength * excavationDepth) - tankVolume - sandVolume;
+                
+                return {
+                    type: 'Underground - Sand Bed Foundation',
+                    excavation_dimensions_m: {
+                        width: Math.round(excavationWidth * 10) / 10,
+                        length: Math.round(excavationLength * 10) / 10,
+                        depth: Math.round(excavationDepth * 10) / 10
+                    },
+                    sand_bed: {
+                        thickness_m: sandBedThickness,
+                        volume_m3: Math.round(sandVolume * 10) / 10
+                    },
+                    backfill_volume_m3: Math.round(backfillVolume * 10) / 10
+                };
+            }
+            
+            designAbovegroundFoundation() {
+                const tankWeight =
